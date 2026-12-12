@@ -1,0 +1,866 @@
+{
+  "day": {
+    "frames": [
+      "front",
+      "blink",
+      "look",
+      "wave",
+      "hat",
+      "stretch",
+      "sit",
+      "doze",
+      "wand",
+      "ready",
+      "stride",
+      "land",
+      "pass",
+      "knee",
+      "step",
+      "plant",
+      "liftFoot",
+      "reach",
+      "hello",
+      "laugh",
+      "shy",
+      "touch",
+      "braid",
+      "lift",
+      "sitWave",
+      "raise",
+      "cast"
+    ],
+    "clips": {
+      "dock-left-enter": {
+        "asset": "dock-left-enter.webp",
+        "firstFrame": "front.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 140,
+          "width": 229,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1730
+      },
+      "dock-left-wave": {
+        "asset": "dock-left-wave.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 140,
+          "width": 229,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1530
+      },
+      "dock-left-rest": {
+        "asset": "dock-left-rest.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 140,
+          "width": 229,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1790
+      },
+      "dock-left-exit": {
+        "asset": "dock-left-exit.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "front.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 140,
+          "width": 229,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1050
+      },
+      "dock-left-blink": {
+        "asset": "dock-left-blink.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 140,
+          "width": 229,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 340
+      },
+      "dock-right-enter": {
+        "asset": "dock-right-enter.webp",
+        "firstFrame": "front.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 202,
+          "y": 140,
+          "width": 230,
+          "height": 373
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1425
+      },
+      "dock-right-wave": {
+        "asset": "dock-right-wave.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 202,
+          "y": 140,
+          "width": 230,
+          "height": 373
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1370
+      },
+      "dock-right-rest": {
+        "asset": "dock-right-rest.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 202,
+          "y": 140,
+          "width": 230,
+          "height": 373
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1785
+      },
+      "dock-right-exit": {
+        "asset": "dock-right-exit.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "front.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 202,
+          "y": 140,
+          "width": 230,
+          "height": 373
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1185
+      },
+      "dock-right-blink": {
+        "asset": "dock-right-blink.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 202,
+          "y": 140,
+          "width": 230,
+          "height": 373
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 340
+      },
+      "dock-bottom-enter": {
+        "asset": "dock-bottom-enter.webp",
+        "firstFrame": "front.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 52,
+          "y": 258,
+          "width": 346,
+          "height": 278
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1380
+      },
+      "dock-bottom-wave": {
+        "asset": "dock-bottom-wave.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 52,
+          "y": 258,
+          "width": 346,
+          "height": 278
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1215
+      },
+      "dock-bottom-rest": {
+        "asset": "dock-bottom-rest.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 52,
+          "y": 258,
+          "width": 346,
+          "height": 278
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 4285
+      },
+      "dock-bottom-exit": {
+        "asset": "dock-bottom-exit.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "front.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 52,
+          "y": 258,
+          "width": 346,
+          "height": 278
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1250
+      },
+      "dock-bottom-blink": {
+        "asset": "dock-bottom-blink.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 52,
+          "y": 258,
+          "width": 346,
+          "height": 278
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 340
+      }
+    }
+  },
+  "cape": {
+    "frames": [
+      "front",
+      "blink",
+      "look",
+      "wave",
+      "hat",
+      "stretch",
+      "sit",
+      "doze",
+      "wand",
+      "ready",
+      "stride",
+      "land",
+      "pass",
+      "knee",
+      "step",
+      "plant",
+      "liftFoot",
+      "reach",
+      "hello",
+      "laugh",
+      "shy",
+      "touch",
+      "braid",
+      "lift",
+      "sitWave",
+      "raise",
+      "cast"
+    ],
+    "clips": {
+      "dock-left-enter": {
+        "asset": "dock-left-enter.webp",
+        "firstFrame": "front.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 140,
+          "width": 230,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1730
+      },
+      "dock-left-wave": {
+        "asset": "dock-left-wave.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 140,
+          "width": 230,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1530
+      },
+      "dock-left-rest": {
+        "asset": "dock-left-rest.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 140,
+          "width": 230,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1790
+      },
+      "dock-left-exit": {
+        "asset": "dock-left-exit.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "front.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 140,
+          "width": 230,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1050
+      },
+      "dock-left-blink": {
+        "asset": "dock-left-blink.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 140,
+          "width": 230,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 340
+      },
+      "dock-right-enter": {
+        "asset": "dock-right-enter.webp",
+        "firstFrame": "front.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 202,
+          "y": 140,
+          "width": 230,
+          "height": 373
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1425
+      },
+      "dock-right-wave": {
+        "asset": "dock-right-wave.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 202,
+          "y": 140,
+          "width": 230,
+          "height": 373
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1370
+      },
+      "dock-right-rest": {
+        "asset": "dock-right-rest.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 202,
+          "y": 140,
+          "width": 230,
+          "height": 373
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1785
+      },
+      "dock-right-exit": {
+        "asset": "dock-right-exit.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "front.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 202,
+          "y": 140,
+          "width": 230,
+          "height": 373
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1185
+      },
+      "dock-right-blink": {
+        "asset": "dock-right-blink.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 202,
+          "y": 140,
+          "width": 230,
+          "height": 373
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 340
+      },
+      "dock-bottom-enter": {
+        "asset": "dock-bottom-enter.webp",
+        "firstFrame": "front.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 51,
+          "y": 257,
+          "width": 347,
+          "height": 279
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1380
+      },
+      "dock-bottom-wave": {
+        "asset": "dock-bottom-wave.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 51,
+          "y": 257,
+          "width": 347,
+          "height": 279
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1215
+      },
+      "dock-bottom-rest": {
+        "asset": "dock-bottom-rest.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 51,
+          "y": 257,
+          "width": 347,
+          "height": 279
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 4285
+      },
+      "dock-bottom-exit": {
+        "asset": "dock-bottom-exit.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "front.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 51,
+          "y": 257,
+          "width": 347,
+          "height": 279
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1250
+      },
+      "dock-bottom-blink": {
+        "asset": "dock-bottom-blink.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 51,
+          "y": 257,
+          "width": 347,
+          "height": 279
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 340
+      }
+    }
+  },
+  "night": {
+    "frames": [
+      "front",
+      "blink",
+      "look",
+      "wave",
+      "hat",
+      "stretch",
+      "sit",
+      "doze",
+      "wand",
+      "ready",
+      "stride",
+      "land",
+      "pass",
+      "knee",
+      "step",
+      "plant",
+      "liftFoot",
+      "reach",
+      "hello",
+      "laugh",
+      "shy",
+      "touch",
+      "braid",
+      "lift",
+      "sitWave",
+      "raise",
+      "cast"
+    ],
+    "clips": {
+      "dock-left-enter": {
+        "asset": "dock-left-enter.webp",
+        "firstFrame": "front.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 160,
+          "width": 212,
+          "height": 376
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1730
+      },
+      "dock-left-wave": {
+        "asset": "dock-left-wave.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 160,
+          "width": 212,
+          "height": 376
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1530
+      },
+      "dock-left-rest": {
+        "asset": "dock-left-rest.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 160,
+          "width": 212,
+          "height": 376
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1790
+      },
+      "dock-left-exit": {
+        "asset": "dock-left-exit.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "front.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 160,
+          "width": 212,
+          "height": 376
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 1050
+      },
+      "dock-left-blink": {
+        "asset": "dock-left-blink.webp",
+        "firstFrame": "dock-left-held.webp",
+        "lastFrame": "dock-left-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 0,
+          "y": 160,
+          "width": 212,
+          "height": 376
+        },
+        "referenceLine": {
+          "ratio": 0
+        },
+        "durationMs": 340
+      },
+      "dock-right-enter": {
+        "asset": "dock-right-enter.webp",
+        "firstFrame": "front.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 215,
+          "y": 165,
+          "width": 217,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1425
+      },
+      "dock-right-wave": {
+        "asset": "dock-right-wave.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 215,
+          "y": 165,
+          "width": 217,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1370
+      },
+      "dock-right-rest": {
+        "asset": "dock-right-rest.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 215,
+          "y": 165,
+          "width": 217,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1785
+      },
+      "dock-right-exit": {
+        "asset": "dock-right-exit.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "front.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 215,
+          "y": 165,
+          "width": 217,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1185
+      },
+      "dock-right-blink": {
+        "asset": "dock-right-blink.webp",
+        "firstFrame": "dock-right-held.webp",
+        "lastFrame": "dock-right-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 215,
+          "y": 165,
+          "width": 217,
+          "height": 371
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 340
+      },
+      "dock-bottom-enter": {
+        "asset": "dock-bottom-enter.webp",
+        "firstFrame": "front.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 82,
+          "y": 304,
+          "width": 282,
+          "height": 232
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1380
+      },
+      "dock-bottom-wave": {
+        "asset": "dock-bottom-wave.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 82,
+          "y": 304,
+          "width": 282,
+          "height": 232
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1215
+      },
+      "dock-bottom-rest": {
+        "asset": "dock-bottom-rest.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 82,
+          "y": 304,
+          "width": 282,
+          "height": 232
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 4285
+      },
+      "dock-bottom-exit": {
+        "asset": "dock-bottom-exit.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "front.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 82,
+          "y": 304,
+          "width": 282,
+          "height": 232
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 1250
+      },
+      "dock-bottom-blink": {
+        "asset": "dock-bottom-blink.webp",
+        "firstFrame": "dock-bottom-held.webp",
+        "lastFrame": "dock-bottom-held.webp",
+        "width": 432,
+        "height": 536,
+        "heldBounds": {
+          "x": 82,
+          "y": 304,
+          "width": 282,
+          "height": 232
+        },
+        "referenceLine": {
+          "ratio": 1
+        },
+        "durationMs": 340
+      }
+    }
+  }
+}

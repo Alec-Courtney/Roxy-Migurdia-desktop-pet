@@ -2,56 +2,45 @@ const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage } = require
 const fs = require('node:fs');
 const path = require('node:path');
 const {
+  DOCK_EDGES,
   chooseDockEdge,
   computeDockLayout,
   computeFreeReturnBounds,
   clampFreeBounds
 } = require('./dock-geometry');
-const animationManifest = require('./assets/animations/new/manifest.json');
+const outfits = require('./assets/mini/catalog.json');
+const { makeRoute, walkBounds } = require('./walk');
+const outfitNames = { day: '日常 · 魔法师', cape: '旅行 · 驼色斗篷', night: '晚安 · 吊带睡裙' };
 
 const WINDOW_SIZES = {
-  small: { width: 135, height: 215 },
-  medium: { width: 170, height: 270 },
-  large: { width: 210, height: 335 },
-  xlarge: { width: 315, height: 503 }
+  small: { width: 112, height: 139 },
+  medium: { width: 152, height: 189 },
+  large: { width: 200, height: 248 },
+  xlarge: { width: 280, height: 347 }
 };
 
-const WATER_FRAME_RATIO = 875 / 750;
-const WATER_CHARACTER_ANCHOR = 650 / 896;
-const STAGE_HEIGHT_RATIO = 0.945;
 const DOCK_EDGE_REFERENCE_THRESHOLD = 8;
 const DOCK_EDGE_MIN_THRESHOLD = 6;
 const DOCK_RETURN_MARGIN = 28;
 const DOCK_FOREGROUND_BEYOND_RATIO = {
+  left: 0.025,
   right: 0.025,
   bottom: 0.032
 };
 const DOCKED_SHAPE_PADDING = 4;
-// Canonical-source alpha unions for each held dock pose plus every idle-wave
-// frame. These are deliberately asset-space rectangles: computeDockLayout maps
-// them through the same contain transform as the renderer and adds DIP padding.
-const DOCKED_MEDIA_BOUNDS = {
-  right: { x: 205, y: 141, width: 202, height: 441 },
-  bottom: { x: 98, y: 523, width: 273, height: 196 }
-};
-
+// Bounds cover every visible pixel in the selected outfit's held and wave frames.
 function dockMediaFromManifest(edge) {
-  const clip = animationManifest.clips?.[`dock-${edge}-enter`];
-  if (!clip?.width || !clip?.height || !clip?.referenceLine?.ratio) {
+  const clip = outfits[settings.outfit].clips?.[`dock-${edge}-enter`];
+  if (!clip?.width || !clip?.height || !Number.isFinite(clip.referenceLine?.ratio)) {
     throw new Error(`Missing dock geometry metadata for ${edge}`);
   }
   return {
     width: clip.width,
     height: clip.height,
     lineRatio: clip.referenceLine.ratio,
-    dockedMediaBounds: DOCKED_MEDIA_BOUNDS[edge]
+    dockedMediaBounds: clip.heldBounds
   };
 }
-
-const DOCK_MEDIA = {
-  right: dockMediaFromManifest('right'),
-  bottom: dockMediaFromManifest('bottom')
-};
 
 function dockOverlap(edge, normalWidth) {
   return Math.max(
@@ -81,14 +70,18 @@ let actionMode = 'normal';
 let actionRestoreBounds = null;
 let dockState = null;
 let dockWindowAnimation = null;
+let route = null;
+let routeId = 0;
 let settings = {
+  outfit: 'day',
+  wander: true,
   size: 'medium',
   alwaysOnTop: true,
   edgeInteractionDisabled: false,
   position: null
 };
 
-const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
+const settingsPath = () => path.join(app.getPath('userData'), 'mini-settings.json');
 
 function loadSettings() {
   try {
@@ -100,6 +93,9 @@ function loadSettings() {
   // settings files compatible and prevents malformed string values such as
   // "false" from unexpectedly turning the feature off.
   settings.edgeInteractionDisabled = settings.edgeInteractionDisabled === true;
+  settings.wander = settings.wander !== false;
+  if (!Object.hasOwn(outfits, settings.outfit)) settings.outfit = 'day';
+  if (!Object.hasOwn(WINDOW_SIZES, settings.size)) settings.size = 'medium';
 }
 
 function saveSettings() {
@@ -127,17 +123,6 @@ function defaultPosition(width, height) {
 }
 
 function keepInsideWorkArea(x, y, width, height) {
-  const { workArea } = screen.getDisplayNearestPoint({
-    x: x + Math.round(width / 2),
-    y: y + Math.round(height / 2)
-  });
-  return {
-    x: Math.min(Math.max(x, workArea.x), workArea.x + workArea.width - width),
-    y: Math.min(Math.max(y, workArea.y), workArea.y + workArea.height - height)
-  };
-}
-
-function fitInsideWorkArea(x, y, width, height) {
   const { workArea } = screen.getDisplayNearestPoint({
     x: x + Math.round(width / 2),
     y: y + Math.round(height / 2)
@@ -244,33 +229,9 @@ function dockExitBounds(edge, sourceBounds = petWindow?.getBounds()) {
   const configuredSize = WINDOW_SIZES[settings.size] || WINDOW_SIZES.medium;
   const expandedBounds = { ...sourceBounds, ...configuredSize };
   const { workArea } = displayForBounds(expandedBounds);
-  const workRight = workArea.x + workArea.width;
-  const workBottom = workArea.y + workArea.height;
-  const targetBounds = { ...expandedBounds };
-
-  // Choose the final free origin before playback. A transparent BrowserWindow
-  // must not be resized or nudged after the final decoded animation frame: on
-  // Windows that can expose an older backing surface for a single frame.
-  if (edge === 'right') {
-    const characterRight = targetBounds.x + configuredSize.width * (430 / 500);
-    const overflow = Math.ceil(characterRight - (workRight - 2));
-    if (overflow > 0) targetBounds.x -= overflow;
-    targetBounds.y = Math.min(
-      Math.max(targetBounds.y, workArea.y),
-      workBottom - configuredSize.height
-    );
-  } else {
-    const characterBottom = targetBounds.y
-      + configuredSize.height
-      - configuredSize.width * (20 / 500);
-    const overflow = Math.ceil(characterBottom - (workBottom - 2));
-    if (overflow > 0) targetBounds.y -= overflow;
-    targetBounds.x = Math.min(
-      Math.max(targetBounds.x, workArea.x),
-      workRight - configuredSize.width
-    );
-  }
-  return targetBounds;
+  // The Mini edge frames are registered at the physical crop itself. Choose
+  // the free position here while the exit poster is still covering the move.
+  return clampFreeBounds(expandedBounds, workArea);
 }
 
 function startDockWindowAnimation(edge, phase, targetPosition, requestedDuration) {
@@ -300,11 +261,12 @@ function startDockWindowAnimation(edge, phase, targetPosition, requestedDuration
 }
 
 function prepareDock(edge, sourceBounds = petWindow?.getBounds()) {
+  stopWalk();
   if (
     settings.edgeInteractionDisabled
     || !petWindow
     || !sourceBounds
-    || !DOCK_MEDIA[edge]
+    || !DOCK_EDGES.includes(edge)
   ) return null;
   cancelDockWindowAnimation();
   const { workArea, id: displayId } = displayForBounds(sourceBounds);
@@ -318,7 +280,7 @@ function prepareDock(edge, sourceBounds = petWindow?.getBounds()) {
     normalWidth: configuredSize.width,
     normalHeight: configuredSize.height
   });
-  const media = DOCK_MEDIA[edge];
+  const media = dockMediaFromManifest(edge);
   const layout = computeDockLayout({
     edge,
     freeBounds,
@@ -427,6 +389,7 @@ function resetDockState({ restore = true, notify = true } = {}) {
 }
 
 function forceNormalDockReset() {
+  stopWalk();
   if (!petWindow || petWindow.isDestroyed()) return null;
   cancelDockWindowAnimation();
   dragOffset = null;
@@ -454,6 +417,7 @@ function forceNormalDockReset() {
 }
 
 function recomputeDockBounds() {
+  stopWalk();
   if (!petWindow || !dockState) return;
   cancelDockWindowAnimation();
   const edge = dockState.edge;
@@ -462,7 +426,7 @@ function recomputeDockBounds() {
     x: dockState.freeBounds.x + Math.round(configuredSize.width / 2),
     y: dockState.freeBounds.y + Math.round(configuredSize.height / 2)
   });
-  const media = DOCK_MEDIA[edge];
+  const media = dockMediaFromManifest(edge);
   const freeBounds = computeFreeReturnBounds({
     bounds: { ...dockState.freeBounds, ...configuredSize },
     workArea: display.workArea,
@@ -509,8 +473,8 @@ function createPetWindow() {
   petWindow = new BrowserWindow({
     ...size,
     ...position,
-    title: '洛琪希桌宠',
-    icon: path.join(__dirname, 'assets', 'roxy-icon.ico'),
+    title: '洛琪希桌宠 · 3.1',
+    icon: path.join(__dirname, 'assets', 'mini', 'roxy.ico'),
     frame: false,
     resizable: false,
     thickFrame: false,
@@ -541,6 +505,7 @@ function createPetWindow() {
     // A manual renderer reload starts from its free-state state machine. Keep
     // the main process in sync instead of leaving an undraggable cropped window
     // or a stale drag offset whose pointer disappeared with the old renderer.
+    stopWalk();
     if (dockState || dragOffset || actionMode !== 'normal' || actionRestoreBounds) {
       forceNormalDockReset();
     }
@@ -555,6 +520,7 @@ function createPetWindow() {
       petWindow.moveTop();
     }
   });
+  petWindow.on('hide', stopWalk);
   petWindow.on('close', (event) => {
     if (!quitting) {
       event.preventDefault();
@@ -564,6 +530,7 @@ function createPetWindow() {
 }
 
 function setPetSize(name) {
+  stopWalk();
   const size = WINDOW_SIZES[name];
   if (!size || !petWindow) return;
 
@@ -589,6 +556,7 @@ function setPetSize(name) {
 }
 
 function setActionMode(mode) {
+  stopWalk();
   if (!petWindow) return null;
   if (dockState) resetDockState({ restore: true, notify: true });
   if (mode === 'normal') {
@@ -608,21 +576,26 @@ function setActionMode(mode) {
   }
 
   if (!['water', 'storm'].includes(mode)) return null;
-  if (!actionRestoreBounds) actionRestoreBounds = petWindow.getBounds();
+  if (!actionRestoreBounds) {
+    const { x, y } = petWindow.getBounds();
+    actionRestoreBounds = { x, y, ...WINDOW_SIZES[settings.size] };
+  }
   const normal = actionRestoreBounds;
+  const { workArea } = displayForBounds(normal);
+  let facesRight = false;
   let width;
   let height;
   let x;
   let y;
 
   if (mode === 'water') {
-    width = Math.ceil(normal.height * WATER_FRAME_RATIO);
+    // Extend only on the firing side. At the left edge turn inwards so the
+    // spell stays visible and the feet don't jump when the surface grows.
+    const reach = Math.round(normal.width * 0.68);
+    facesRight = normal.x - workArea.x < reach;
+    width = normal.width + reach;
     height = normal.height;
-    const contentHeight = normal.height * STAGE_HEIGHT_RATIO;
-    const contentWidth = contentHeight * WATER_FRAME_RATIO;
-    const contentLeft = (width - contentWidth) / 2;
-    const waterAnchor = contentLeft + contentWidth * WATER_CHARACTER_ANCHOR;
-    x = Math.round(normal.x + normal.width / 2 - waterAnchor);
+    x = facesRight ? normal.x : normal.x - reach;
     y = normal.y;
   } else {
     width = Math.round(normal.width + normal.height * 0.9);
@@ -631,7 +604,7 @@ function setActionMode(mode) {
     y = normal.y - (height - normal.height);
   }
 
-  const fitted = fitInsideWorkArea(x, y, width, height);
+  const fitted = clampFreeBounds({ x, y, width, height }, workArea);
   petWindow.setBounds({ ...fitted, width, height }, false);
   actionMode = mode;
   return {
@@ -640,12 +613,14 @@ function setActionMode(mode) {
     height,
     normalWidth: normal.width,
     normalHeight: normal.height,
+    facesRight,
     characterOffsetX: normal.x - fitted.x,
     characterOffsetY: normal.y - fitted.y
   };
 }
 
 function moveToCorner() {
+  stopWalk();
   if (!petWindow) return;
   if (dockState) resetDockState({ restore: true, notify: true });
   const current = petWindow.getBounds();
@@ -674,6 +649,7 @@ function toggleWindow() {
 }
 
 function notifyPetInteraction() {
+  stopWalk();
   if (petWindow && !petWindow.webContents.isDestroyed()) {
     petWindow.webContents.send('pet:interaction');
   }
@@ -691,28 +667,65 @@ function setEdgeInteractionDisabled(disabled) {
 
 function sendToPet(channel, ...args) {
   if (!petWindow) return;
-  if (dockState) resetDockState({ restore: true, notify: true });
   if (!petWindow.isVisible()) petWindow.showInactive();
   petWindow.webContents.send(channel, ...args);
 }
 
 function createContextMenu() {
-  const startup = app.getLoginItemSettings().openAtLogin;
-  return Menu.buildFromTemplate([
+  // The portable launcher extracts Electron to a temporary directory.
+  const login = {
+    path: (app.isPackaged && process.env.PORTABLE_EXECUTABLE_FILE) || app.getPath('exe'),
+    args: app.isPackaged ? [] : [app.getAppPath()]
+  };
+  const startup = app.getLoginItemSettings(login).openAtLogin;
+  const menu = Menu.buildFromTemplate([
+    {
+      label: '换装',
+      submenu: Object.keys(outfits).map((id) => ({
+        label: outfitNames[id],
+        type: 'radio',
+        checked: settings.outfit === id,
+        click: () => sendToPet('pet:outfit', id)
+      }))
+    },
+    {
+      label: '自动散步',
+      type: 'checkbox',
+      checked: settings.wander,
+      click: ({ checked }) => {
+        settings.wander = checked;
+        stopWalk();
+        petWindow.webContents.send('pet:wander', checked);
+        saveSettings();
+      }
+    },
+    {
+      label: '贴边',
+      enabled: !settings.edgeInteractionDisabled,
+      submenu: DOCK_EDGES.map(edge => ({
+        label: { left: '左侧 · 悄悄探头', right: '右侧 · 眨眼招手', bottom: '下沿 · 托腮打盹' }[edge],
+        click: () => sendToPet('pet:action', 'dock-' + edge)
+      }))
+    },
+    { label: '向左走', click: () => sendToPet('pet:action', 'left') },
+    { label: '向右走', click: () => sendToPet('pet:action', 'right') },
+    { type: 'separator' },
     { label: '和洛琪希说话', click: () => sendToPet('pet:speak') },
     { label: '施展水弹', click: () => sendToPet('pet:cast') },
     { label: '施展豪雷积雨云', click: () => sendToPet('pet:storm') },
     {
       label: '动作',
       submenu: [
-        { label: '扶帽致意', click: () => sendToPet('pet:action', 'hat') },
+        { label: settings.outfit === 'night' ? '揉揉眼睛' : '扶帽致意', click: () => sendToPet('pet:action', 'hat') },
         { label: '伸展身体', click: () => sendToPet('pet:action', 'stretch') },
         { label: '挥手', click: () => sendToPet('pet:action', 'wave') },
         { label: '轻抚发辫', click: () => sendToPet('pet:action', 'braid') },
         { label: '撒个娇', click: () => sendToPet('pet:action', 'coquettish') },
         { type: 'separator' },
         { label: '看向一旁', click: () => sendToPet('pet:action', 'look') },
-        { label: '转身看看', click: () => sendToPet('pet:action', 'turn') }
+        { label: '坐下休息', click: () => sendToPet('pet:action', 'sit') },
+        { label: '打个盹', click: () => sendToPet('pet:action', 'nap') },
+        { label: '练习魔法', click: () => sendToPet('pet:action', 'practice') }
       ]
     },
     { type: 'separator' },
@@ -746,11 +759,7 @@ function createContextMenu() {
       type: 'checkbox',
       checked: startup,
       click: ({ checked }) => {
-        app.setLoginItemSettings({
-          openAtLogin: checked,
-          path: app.getPath('exe'),
-          args: app.isPackaged ? [] : [app.getAppPath()]
-        });
+        app.setLoginItemSettings({ ...login, openAtLogin: checked });
       }
     },
     { label: '回到右下角', click: moveToCorner },
@@ -764,12 +773,18 @@ function createContextMenu() {
       }
     }
   ]);
+  const onMenu = (open) => {
+    if (petWindow && !petWindow.isDestroyed()) petWindow.webContents.send('pet:menu', open);
+  };
+  menu.on('menu-will-show', () => onMenu(true));
+  menu.on('menu-will-close', () => onMenu(false));
+  return menu;
 }
 
 function createTray() {
-  const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'roxy-icon.ico'));
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'mini', 'roxy.ico'));
   tray = new Tray(icon.resize({ width: 24, height: 24 }));
-  tray.setToolTip('洛琪希桌宠');
+  tray.setToolTip('洛琪希桌宠 · 3.1');
   tray.on('click', () => {
     notifyPetInteraction();
     toggleWindow();
@@ -780,8 +795,49 @@ function createTray() {
   });
 }
 
+function stopWalk() {
+  route = null;
+}
+
+function canWalk() {
+  return petWindow && !petWindow.isDestroyed() && petWindow.isVisible()
+    && !dragOffset && !dockState && actionMode === 'normal';
+}
+
 function registerIpc() {
+  ipcMain.on('pet:initial', (event) => {
+    event.returnValue = { dockEdges: DOCK_EDGES, outfits, outfit: settings.outfit, wander: settings.wander };
+  });
+  ipcMain.handle('pet:wear', (_event, outfit) => {
+    if (!Object.hasOwn(outfits, outfit) || dockState || dragOffset || actionMode !== 'normal') return false;
+    settings.outfit = outfit;
+    saveSettings();
+    return true;
+  });
+  ipcMain.handle('pet:walk-start', (_event, direction, automatic) => {
+    if (!canWalk() || ![-1, 1].includes(direction) || (automatic && !settings.wander)) return null;
+    const size = WINDOW_SIZES[settings.size];
+    const { x, y } = petWindow.getBounds();
+    const { workArea } = displayForBounds({ x, y, ...size });
+    const distance = Math.round(size.width * (automatic ? 1.15 : 1.7));
+    const path = makeRoute({ x, y, size, workArea, direction, distance, automatic });
+    if (!path) return null;
+    route = { ...path, id: ++routeId };
+    return { id: route.id, direction: route.direction, widths: route.length / size.width };
+  });
+  ipcMain.handle('pet:walk-step', (_event, id, progress) => {
+    if (route?.id !== id || !canWalk()) return false;
+    const bounds = walkBounds(route, progress);
+    if (!bounds) return false;
+    movePetWindowTo(bounds);
+    if (progress >= 1) stopWalk();
+    return true;
+  });
+  ipcMain.on('pet:walk-stop', (_event, id) => {
+    if (route?.id === id) stopWalk();
+  });
   ipcMain.handle('pet:drag-start', (_event, point) => {
+    stopWalk();
     if (!petWindow || actionMode !== 'normal') return null;
     const cursor = Number.isFinite(point?.x) && Number.isFinite(point?.y)
       ? point
@@ -947,7 +1003,7 @@ function registerIpc() {
       || actionMode !== 'normal'
       || dragOffset
     ) return null;
-    if (edge !== 'right' && edge !== 'bottom') return null;
+    if (!DOCK_EDGES.includes(edge)) return null;
     return prepareDock(edge, petWindow.getBounds());
   });
 
@@ -960,7 +1016,10 @@ function registerIpc() {
   ipcMain.handle('pet:dock-reset-request', () => forceNormalDockReset());
 
   ipcMain.on('pet:show-menu', () => {
-    if (petWindow) createContextMenu().popup({ window: petWindow });
+    if (petWindow) {
+      stopWalk();
+      createContextMenu().popup({ window: petWindow });
+    }
   });
 
   ipcMain.handle('pet:set-action-mode', (_event, mode) => setActionMode(mode));

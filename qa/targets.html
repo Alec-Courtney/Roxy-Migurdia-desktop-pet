@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Mini · 贴边点透测试</title>
+<style>
+body {margin:0;font:13px "Microsoft YaHei";color:#34435b;background:#f0f2fa;overflow:hidden}
+h1 {margin:10px 16px 0;font-size:15px}p {margin:3px 16px}
+#area,#held,button {position:absolute;box-sizing:border-box}
+#area {outline:1px dashed #71809f;background:white}
+#held {background:#e0e7fa;border:1px solid #adbbce}
+button {padding:0;border-radius:64px;background:#1368ce;color:white;text-align:center;border:none;font-size:11px;font-weight:bold;transform:translate(-50%,-50%);cursor:pointer}
+button:disabled{background:#269469}
+</style>
+<h1 id="status">贴边点透测试</h1>
+<p>请点击上方和侧面的蓝点</p>
+<div id="area" hidden><div id="held"></div><button id="above">1</button><button id="beside">2</button></div>
+<script>
+const hits=[];
+function place(el,x,y,w,h) {
+  Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+}
+function mark({left,top,width,height,r,edge,i}) {
+  hits.length=0;
+  document.querySelector('#status').textContent=['小','中','大','超大'][i]+' · '+({left:'左侧',right:'右侧',bottom:'下沿'}[edge]);
+  place(area,left,top,width,height);
+  place(held,r.x,r.y,r.width,r.height);
+  place(above,r.x+r.width*.48,r.y*.5,22,Math.min(22,r.y-2));
+  const gap=edge==='left'?width-r.width:r.x;
+  place(beside,edge==='left'?width-gap/2:gap/2,r.y+r.height*.52,Math.min(22,gap-1),23);
+  area.hidden=false;
+  above.disabled=beside.disabled=false;
+}
+function complete(){
+  area.hidden=true;
+  document.querySelector('#status').textContent='通过，正在切换';
+}
+for(const el of [above,beside]) el.onclick=e=>{
+  if(!e.isTrusted || el.disabled) return;
+  el.disabled=true;
+  hits.push([e.clientX,e.clientY]);
+};
+</script>
+</html>

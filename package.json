@@ -1,10 +1,10 @@
 {
-  "name": "roxy-desktop-pet",
-  "version": "2.0.0",
+  "name": "roxy-desktop-pet-mini",
+  "version": "3.1.0",
   "description": "一个安静陪伴在桌面的洛琪希桌宠",
   "main": "main.js",
-  "author": "",
-  "license": "UNLICENSED",
+  "author": "Alec-Courtney",
+  "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -20,8 +20,8 @@
     "electron-builder": "^26.15.3"
   },
   "build": {
-    "appId": "com.roxy.desktop.pet",
-    "productName": "洛琪希桌宠",
+    "appId": "com.roxy.desktop.pet.mini",
+    "productName": "洛琪希桌宠 Mini",
     "electronDist": "node_modules/electron/dist",
     "asar": true,
     "compression": "maximum",
@@ -30,30 +30,23 @@
       "en-US"
     ],
     "files": [
+      "LICENSE",
+      "ASSETS_LICENSE.md",
       "main.js",
       "dock-geometry.js",
       "preload.js",
       "renderer/**/*",
-      "assets/roxy-icon.ico",
-      "assets/frames-unified/**/*",
-      "assets/animations/**/*",
-      "!assets/animations/braid/**/*",
-      "!assets/animations/bridges/braid/**/*",
-      "!assets/animations/bridges/stretch/**/*",
-      "!assets/animations/cast/**/*",
-      "!assets/animations/coquettish/**/*",
-      "!assets/animations/new/_assembly-validation.json",
-      "!assets/animations/storm/**/*",
-      "!assets/animations/stretch/**/*",
+      "walk.js",
+      "assets/mini/**/*",
       "package.json"
     ],
     "directories": {
-      "output": "release/2.0"
+      "output": "release/3.1"
     },
     "win": {
       "target": "portable",
-      "icon": "assets/roxy-icon.ico",
-      "artifactName": "RoxyDesktopPet-2.0-${arch}.${ext}"
+      "icon": "assets/mini/roxy.ico",
+      "artifactName": "RoxyDesktopPet-3.1-${arch}.${ext}"
     }
   }
 }

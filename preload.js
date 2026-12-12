@@ -1,6 +1,14 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('roxy', {
+  initial: ipcRenderer.sendSync('pet:initial'),
+  wear: (outfit) => ipcRenderer.invoke('pet:wear', outfit),
+  onOutfit: (callback) => ipcRenderer.on('pet:outfit', (_event, value) => callback(value)),
+  onMenu: (callback) => ipcRenderer.on('pet:menu', (_event, value) => callback(value)),
+  onWander: (callback) => ipcRenderer.on('pet:wander', (_event, value) => callback(value)),
+  startWalk: (direction, automatic) => ipcRenderer.invoke('pet:walk-start', direction, automatic),
+  step: (id, progress) => ipcRenderer.invoke('pet:walk-step', id, progress),
+  stopWalk: (id) => ipcRenderer.send('pet:walk-stop', id),
   startDrag: (x, y) => ipcRenderer.invoke('pet:drag-start', { x, y }),
   startDockDrag: (edge, x, y) => ipcRenderer.invoke('pet:dock-drag-start', edge, { x, y }),
   moveDrag: (x, y) => ipcRenderer.send('pet:drag-move', { x, y }),

@@ -58,7 +58,7 @@ test('dock metadata shares one canvas and removes the guide lines', () => {
   }
 });
 
-test('the corrected silent green-screen braid is the packaged replacement', () => {
+test('the archived 2.0 braid uses the corrected silent green-screen replacement', () => {
   const braid = manifest.clips.braid;
   assert.equal(braid.sourceName, '洛琪希轻抚发辫-修正版-静音.mp4');
   assert.equal(braid.background, 'green');
@@ -66,28 +66,22 @@ test('the corrected silent green-screen braid is the packaged replacement', () =
   assert.equal(braid.qa.maxResidualKeyPixels, 0);
 });
 
-test('automatic blink assets are not packaged', () => {
+test('legacy video blink directory is absent', () => {
   assert.equal(fs.existsSync(blinkRoot), false);
 });
 
-test('portable packaging keeps 1.0 resources in the repository but excludes them from 2.0', () => {
-  const packageJson = require(path.join(root, 'package.json'));
-  assert.equal(packageJson.build.asar, true);
-  assert.equal(packageJson.build.compression, 'maximum');
-  assert.deepEqual(packageJson.build.electronLanguages, ['zh-CN', 'en-US']);
-  for (const name of ['braid', 'coquettish', 'stretch']) {
-    assert.equal(fs.existsSync(path.join(root, 'assets', 'animations', name)), true);
-    assert.ok(
-      packageJson.build.files.includes(`!assets/animations/${name}/**/*`),
-      `${name} 1.0 PNGs are excluded from the 2.0 portable build`
-    );
+test('portable build keeps prior artwork in the project and packages only Mini assets', () => {
+  const { build } = require(path.join(root, 'package.json'));
+  assert.equal(build.asar, true);
+  assert.equal(build.compression, 'maximum');
+  assert.deepEqual(build.electronLanguages, ['zh-CN', 'en-US']);
+  for (const name of ['braid', 'coquettish', 'stretch', 'bridges/braid', 'bridges/stretch', 'new']) {
+    assert.ok(fs.existsSync(path.join(root, 'assets', 'animations', name)), name);
   }
-  for (const name of ['braid', 'stretch']) {
-    assert.equal(fs.existsSync(path.join(root, 'assets', 'animations', 'bridges', name)), true);
-    assert.ok(
-      packageJson.build.files.includes(`!assets/animations/bridges/${name}/**/*`),
-      `${name} 1.0 bridge PNGs are excluded from the 2.0 portable build`
-    );
-  }
-  assert.ok(packageJson.build.files.includes('!assets/animations/new/_assembly-validation.json'));
+  assert.deepEqual(build.files.slice().sort(), [
+    'ASSETS_LICENSE.md', 'LICENSE', 'assets/mini/**/*', 'dock-geometry.js', 'main.js', 'package.json',
+    'preload.js', 'renderer/**/*', 'walk.js'
+  ]);
+  assert.equal(build.win.icon, 'assets/mini/roxy.ico');
+  assert.equal(build.directories.output, 'release/3.1');
 });

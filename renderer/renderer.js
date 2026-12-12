@@ -5,148 +5,37 @@ const dockPoster = document.querySelector('#dockPoster');
 const frontHandoff = document.querySelector('#frontHandoff');
 const waterTrail = document.querySelector('#waterTrail');
 const rain = document.querySelector('#rain');
-const animationManifest = globalThis.ROXY_ANIMATION_MANIFEST || { clips: {} };
-const newAnimationRoot = '../assets/animations/new/';
+const { dockEdges, outfits, outfit: firstOutfit, wander: initialWander } = window.roxy.initial;
+const { actions: actionSequences, gait, reaction, routine } = window.petMotion;
+let outfit = firstOutfit;
+let wander = initialWander;
+let currentRoute = null;
+let wardrobeRequest = null;
+let nextDirection = -1;
+let idleDeck = [];
+let block = 0;
+let idleDue = performance.now() + 6500;
+let eyesDue = performance.now() + 3100;
+let menuActive = false;
 const EDGE_REDOCK_QUIET_MS = 4000;
 
 const petStates = new Set([
-  'free',
-  'entering-right',
-  'entering-bottom',
-  'docked-right',
-  'docked-bottom',
-  'leaving-right',
-  'leaving-bottom',
-  'dragging'
+  'free', 'dragging',
+  ...dockEdges.flatMap(edge => ['entering-', 'docked-', 'leaving-'].map(prefix => prefix + edge))
 ]);
 
-// All dialogue and incantations below are verbatim from the supplied volume 1 translation.
 const lines = [
   '我叫洛琪希，请多指教。',
-  '你觉得如何？',
-  '不，只要好好训练，每个人都能达到这种程度。',
-  '好了，你试试看吧。',
-  '就是会这样。',
-  '恭喜，你成为水圣级了。'
+  '今天练习得怎么样了？',
+  '要试试水魔法吗？',
+  '慢慢来，先休息一会儿。',
+  '我就在这里。'
 ];
 
-const waterBallIncantation =
-  '愿伟大的水之加护降临汝所求之处，清凉之浅流在此显现──『Water Ball』。';
-
-const cumulonimbusIncantation = [
-  '雄伟的水之精灵，登上天空的雷帝之王子啊！',
-  '实现我的愿望，带来凶暴的恩惠，让矮小的存在见识您的力量！',
-  '以神之铁锤敲击铁砧，显现您的可畏，让洪水淹没整片大地！',
-  '啊，雨啊！冲垮一切，驱逐所有事物吧！',
-  '『Cumulonimbus』！'
-];
-
-const frames = {
-  front: '../assets/frames-unified/turn-front.png',
-  side: '../assets/frames-unified/turn-side.png',
-  back: '../assets/frames-unified/turn-back.png'
-};
-
-const animationFrameCounts = {
-  wave: 30,
-  hat: 30,
-  water: 30,
-  lift: 30
-};
-
-for (const [animation, count] of Object.entries(animationFrameCounts)) {
-  for (let index = 1; index <= count; index += 1) {
-    const number = String(index).padStart(2, '0');
-    frames[`${animation}-${number}`] = `../assets/animations/${animation}/${animation}-${number}.png`;
-  }
+function frameTable(id) {
+  return Object.fromEntries(outfits[id].frames.map(name=>[name, `../assets/mini/${id}/${name}.webp`]));
 }
-
-for (let index = 1; index <= 12; index += 1) {
-  const number = String(index).padStart(2, '0');
-  frames[`storm-${number}`] = `../assets/animations/storm-simple/storm-${number}.png`;
-}
-
-for (let index = 1; index <= 31; index += 1) {
-  const number = String(index).padStart(2, '0');
-  frames[`storm-raise-${number}`] =
-    `../assets/animations/storm-raise/storm-raise-${number}.png`;
-}
-
-const bridgeNames = [
-  'wave',
-  'hat',
-  'water',
-  'lift',
-  'storm',
-  'front-side',
-  'side-back'
-];
-
-for (const bridge of bridgeNames) {
-  for (let index = 1; index <= 10; index += 1) {
-    const number = String(index).padStart(2, '0');
-    frames[`bridge-${bridge}-${number}`] =
-      `../assets/animations/bridges/${bridge}/${bridge}-${number}.png`;
-  }
-}
-
-function frameRange(name, start, end, duration = 34) {
-  const direction = start <= end ? 1 : -1;
-  const steps = [];
-  for (let index = start; index !== end + direction; index += direction) {
-    steps.push([`${name}-${String(index).padStart(2, '0')}`, duration]);
-  }
-  return steps;
-}
-
-function bridgeRange(name, start, end, duration = 34) {
-  const direction = start <= end ? 1 : -1;
-  const steps = [];
-  for (let index = start; index !== end + direction; index += direction) {
-    steps.push([`bridge-${name}-${String(index).padStart(2, '0')}`, duration]);
-  }
-  return steps;
-}
-
-function bridgedPingPong(name, hold = 0) {
-  return [
-    ...bridgeRange(name, 1, 10, 34),
-    ...frameRange(name, 2, 30, 34),
-    ...(hold ? [[`${name}-30`, hold]] : []),
-    ...frameRange(name, 29, 1, 31),
-    ...bridgeRange(name, 9, 1, 34)
-  ];
-}
-
-const actionSequences = {
-  wave: bridgedPingPong('wave', 150),
-  hat: bridgedPingPong('hat', 280),
-  look: [
-    ...bridgeRange('front-side', 1, 10, 34),
-    ['bridge-front-side-10', 620],
-    ...bridgeRange('front-side', 9, 1, 34)
-  ],
-  turn: [
-    ...bridgeRange('front-side', 1, 10, 34),
-    ...bridgeRange('side-back', 2, 10, 34),
-    ['bridge-side-back-10', 620],
-    ...bridgeRange('side-back', 9, 1, 34),
-    ...bridgeRange('front-side', 9, 1, 34)
-  ]
-};
-
-const newActionNames = new Set(['braid', 'coquettish', 'stretch']);
-const mediaToneFamilies = Object.freeze({
-  'dock-right-enter': 'right',
-  'dock-right-wave': 'right',
-  'dock-right-exit': 'right',
-  'dock-bottom-enter': 'bottom',
-  'dock-bottom-wave': 'bottom',
-  'dock-bottom-exit': 'bottom',
-  braid: 'braid',
-  coquettish: 'coquettish',
-  stretch: 'stretch'
-});
+let frames = frameTable(outfit);
 const loadedClips = new Map();
 const loadedFrameSources = new Map();
 
@@ -168,6 +57,9 @@ let activeDockEdge = null;
 let activeDockDrag = null;
 let dockWaveTimer = 0;
 let activeDockWaveLease = 0;
+let dockHoverTimer = 0;
+let dockHoverPlayed = false;
+let dockIdleIndex = 0;
 let dockMotionLease = 0;
 let dockPosterLease = 0;
 let activeDockPosterLease = 0;
@@ -176,18 +68,18 @@ let autoRedockTimer = 0;
 let autoRedockEdge = null;
 let autoRedockLease = 0;
 let autoRedockDelayRange = null;
-let spellTimers = [];
 let swayFrame = 0;
 let swayAngle = 0;
 let swayAngularVelocity = 0;
 let dragVelocity = 0;
 let swayLastTime = performance.now();
-let currentLiftIndex = 1;
-let currentLiftBridgeIndex = 1;
 let imageSourceRequestId = 0;
 const imageSourceRequests = new WeakMap();
 
 pet.dataset.state = petState;
+pet.dataset.outfit = outfit;
+setImageSource(frontHandoff, frames.front);
+setFrame('front');
 
 function say(text, duration = 3600) {
   window.clearTimeout(bubbleTimer);
@@ -262,7 +154,7 @@ function setFrame(name) {
 }
 
 function getNewClip(name) {
-  const clip = animationManifest.clips?.[name];
+  const clip = outfits[outfit].clips?.[name];
   if (!clip?.asset || !clip?.firstFrame || !clip?.lastFrame) {
     throw new Error(`Missing new animation clip: ${name}`);
   }
@@ -270,7 +162,7 @@ function getNewClip(name) {
 }
 
 function clipSource(path) {
-  return `${newAnimationRoot}${path}`;
+  return `../assets/mini/${outfit}/${path}`;
 }
 
 function loadImage(source, timeoutMs = 10000) {
@@ -548,7 +440,6 @@ async function playNewClip(
   { holdLast = false, reset = true, dockPosterToken = 0 } = {}
 ) {
   const clip = getNewClip(name);
-  setMediaTone(name);
   const sequence = ++frameSequence;
   const isDockClip = name.startsWith('dock-');
   let posterToken = dockPosterToken;
@@ -623,18 +514,10 @@ function setMediaMode(enabled) {
     document.body.style.setProperty('--normal-height', `${window.innerHeight}px`);
   }
   document.body.classList.toggle('mode-media', enabled);
-  if (!enabled) delete document.body.dataset.mediaTone;
-}
-
-function setMediaTone(clipName) {
-  const family = mediaToneFamilies[clipName];
-  if (family) document.body.dataset.mediaTone = family;
 }
 
 function edgeFromState(state = petState) {
-  if (state.endsWith('-right')) return 'right';
-  if (state.endsWith('-bottom')) return 'bottom';
-  return null;
+  return dockEdges.find(edge => state.endsWith('-' + edge)) || null;
 }
 
 function clearTransientStateWatchdog() {
@@ -679,8 +562,9 @@ function setPetState(nextState, geometry) {
   const edge = edgeFromState(nextState);
   const dockMode = nextState.startsWith('entering-') || nextState.startsWith('docked-');
   document.body.classList.toggle('mode-dock', dockMode);
-  document.body.classList.toggle('dock-right', dockMode && edge === 'right');
-  document.body.classList.toggle('dock-bottom', dockMode && edge === 'bottom');
+  for (const side of dockEdges) {
+    document.body.classList.toggle('dock-' + side, dockMode && edge === side);
+  }
   if (dockMode) {
     setMediaMode(true);
     bubble.classList.remove('is-visible');
@@ -749,9 +633,11 @@ function notePointerActivity({ clearTapTimestamp = false } = {}) {
 }
 
 function cancelDockMotion() {
+  clearDockHover();
   window.clearTimeout(dockWaveTimer);
   dockWaveTimer = 0;
   activeDockWaveLease = 0;
+  delete pet.dataset.gesture;
   dockMotionLease += 1;
   frameSequence += 1;
   takeOverDockPoster();
@@ -759,7 +645,6 @@ function cancelDockMotion() {
 
 function showDockPose(edge) {
   try {
-    setMediaTone(`dock-${edge}-enter`);
     const clip = getNewClip(`dock-${edge}-enter`);
     setImageSource(sprite, clipSource(clip.lastFrame));
     cancelDockPoster();
@@ -784,37 +669,115 @@ async function playFrames(steps, onFrame, { reset = true } = {}) {
   return sequence === frameSequence;
 }
 
-async function performAction(name) {
-  const isNewAction = newActionNames.has(name);
-  if (
-    interactionLocked ||
-    petState !== 'free' ||
-    (!isNewAction && !actionSequences[name])
-  ) {
-    return;
-  }
+function interruptFreeAction() {
+  if (petState !== 'free' || interactionLocked) return;
+  frameSequence++;
+  if (currentRoute) window.roxy.stopWalk(currentRoute.id);
+  currentRoute = null;
+  delete pet.dataset.action;
+  pet.classList.remove('is-practicing', 'is-dozing', 'is-delighted');
+  setFrame('front');
+}
 
-  const lease = acquireInteractionLock();
+function deferIdle() {
+  idleDue = performance.now() + 10500 + Math.random()*6000;
+  eyesDue = performance.now() + 3200 + Math.random()*2400;
+}
+
+function canAnimate() {
+  return !document.hidden && !dragState && !interactionLocked && !dockRecoveryPromise &&
+    !menuActive && petState === 'free' && !autoRedockEdge && !pendingTapTimer;
+}
+
+async function performAction(name) {
+  if (interactionLocked || dragState || petState !== 'free' || !Object.hasOwn(actionSequences, name)) return;
+  interruptFreeAction();
+  const sequence = frameSequence + 1;
+  pet.dataset.action = name;
   try {
-    if (isNewAction) {
-      setMediaMode(true);
-      await playNewClip(name);
-    } else {
-      await playFrames(actionSequences[name]);
-    }
+    await playFrames(actionSequences[name], (pose) => {
+      pet.classList.toggle('is-practicing', pose === 'raise');
+      pet.classList.toggle('is-dozing', pose === 'doze');
+      pet.classList.toggle('is-delighted', pose === 'shy' && name === 'coquettish');
+    });
   } catch (error) {
-    console.error(`Action ${name} failed:`, error);
+    console.error('Action failed:', error);
   } finally {
-    if (releaseInteractionLock(lease) && petState === 'free') {
-      if (isNewAction) setMediaMode(false);
-      setFrame('front');
-    }
+    if (sequence === frameSequence) interruptFreeAction();
   }
 }
 
-function clearSpellTimers() {
-  for (const timer of spellTimers) window.clearTimeout(timer);
-  spellTimers = [];
+async function walk(direction, automatic) {
+  if (!canAnimate()) return;
+  interruptFreeAction();
+  const seq = ++frameSequence;
+  pet.dataset.action = 'walk';
+  let route;
+  try {
+    await preloadFrameSteps([...gait,'ready'].map(name=>[name]));
+    if (seq !== frameSequence || !canAnimate()) return;
+    route = await window.roxy.startWalk(direction, automatic);
+    if (seq !== frameSequence || !canAnimate()) return;
+    if (!route) {
+      say(direction > 0 ? '已经到最右边啦。' : '已经到最左边啦。', 1500);
+      return;
+    }
+    currentRoute = route;
+    nextDirection = -route.direction;
+    pet.classList.toggle('faces-right', route.direction > 0);
+    setFrame('ready');
+    await wait(150);
+    // End with the feet passing beneath the body before returning to rest.
+    const count = Math.max(4, 4 * Math.round(route.widths * 4));
+    for (let i=0; i<count; i++) {
+      if (seq !== frameSequence || !canAnimate()) return;
+      setFrame(gait[i % gait.length]);
+      const moved = await window.roxy.step(route.id, (i+1)/count);
+      if (!moved || seq !== frameSequence) return;
+      await wait(110);
+    }
+    if (seq !== frameSequence) return;
+    setFrame('ready');
+    await wait(150);
+  } catch (error) {
+    console.error('Walk failed:', error);
+  } finally {
+    if (route && currentRoute !== route) window.roxy.stopWalk(route.id);
+    if (seq === frameSequence) interruptFreeAction();
+  }
+}
+
+async function wear(id) {
+  if (!Object.hasOwn(outfits, id)) return;
+  wardrobeRequest = id;
+  if (petState.startsWith('docked-') && !dragState && !interactionLocked) {
+    await leaveDock(edgeFromState());
+  }
+  if (wardrobeRequest !== id || interactionLocked || petState !== 'free' || dragState) return;
+  wardrobeRequest = null;
+  if (id === outfit) return;
+  cancelAutoRedock();
+  clearPendingTap({clearTimestamp:true});
+  interruptFreeAction();
+  const lock = acquireInteractionLock();
+  try {
+    const next = frameTable(id);
+    const prepared = new Image();
+    prepared.src = next.front;
+    await prepared.decode();
+    if (lock !== interactionLease || !(await window.roxy.wear(id))) return;
+    outfit = id;
+    frames = next;
+    loadedClips.clear();
+    pet.dataset.outfit = id;
+    setImageSource(frontHandoff, frames.front);
+    await waitForSpritePaint(frames.front);
+    deferIdle();
+  } catch (error) {
+    console.error('Could not change outfit:', error);
+  } finally {
+    releaseInteractionLock(lock);
+  }
 }
 
 async function applyActionMode(mode) {
@@ -822,6 +785,7 @@ async function applyActionMode(mode) {
   document.body.classList.toggle('mode-water', mode === 'water');
   document.body.classList.toggle('mode-storm', mode === 'storm');
   if (geometry) {
+    if (mode === 'water') pet.classList.toggle('faces-right', geometry.facesRight);
     document.body.style.setProperty('--normal-width', `${geometry.normalWidth}px`);
     document.body.style.setProperty('--normal-height', `${geometry.normalHeight}px`);
     document.body.style.setProperty(
@@ -841,7 +805,7 @@ function fillWaterTrail() {
     const drop = document.createElement('i');
     drop.style.setProperty('--size', `${3 + Math.random() * 5}px`);
     drop.style.setProperty('--delay', `${390 + Math.random() * 360}ms`);
-    drop.style.setProperty('--travel', `${50 + Math.random() * 135}px`);
+    drop.style.setProperty('--travel', `${20 + Math.random() * 32}vw`);
     drop.style.setProperty('--fall', `${-16 + Math.random() * 44}px`);
     waterTrail.append(drop);
   }
@@ -880,86 +844,34 @@ function startStormEffect() {
   stormEffectTimer = window.setTimeout(() => pet.classList.remove('is-storm-effect'), 3100);
 }
 
-async function castWaterBall() {
-  if (interactionLocked || petState !== 'free') return;
+async function castSpell(name) {
+  if (interactionLocked || dragState || petState !== 'free') return;
+  clearPendingTap({clearTimestamp:true});
+  cancelAutoRedock();
+  interruptFreeAction();
   const lease = acquireInteractionLock();
-  clearSpellTimers();
-  frameSequence += 1;
+  pet.dataset.action = name;
   try {
-    await applyActionMode('water');
-    say(waterBallIncantation, 5200);
-
-    const steps = [
-      ...bridgeRange('water', 1, 10, 34),
-      ...frameRange('water', 2, 30, 34),
-      ['water-30', 180],
-      ...frameRange('water', 29, 1, 30),
-      ...bridgeRange('water', 9, 1, 34)
-    ];
-    let effectStarted = false;
-    await playFrames(steps, (name) => {
-      if (!effectStarted && name === 'water-17') {
-        effectStarted = true;
-        startWaterEffect();
-      }
+    await applyActionMode(name);
+    say(name === 'water' ? '水弹！' : '豪雷积雨云！', 1350);
+    await playFrames(actionSequences[name], (frame) => {
+      if (name === 'water' && frame === 'raise') startWaterEffect();
+      if (name === 'storm' && frame === 'cast') startStormEffect();
     });
   } catch (error) {
-    console.error('Water Ball animation failed:', error);
+    console.error('Spell animation failed:', error);
   } finally {
     if (lease === interactionLease) {
-      pet.classList.remove('is-water-effect');
+      pet.classList.remove('is-water-effect', 'is-storm-effect');
       try {
         await applyActionMode('normal');
       } catch (error) {
-        console.error('Could not restore the normal window after Water Ball:', error);
+        console.error('Could not restore the normal window:', error);
       }
       if (releaseInteractionLock(lease)) {
+        delete pet.dataset.action;
         setFrame('front');
-      }
-    }
-  }
-}
-
-async function castCumulonimbus() {
-  if (interactionLocked || petState !== 'free') return;
-  const lease = acquireInteractionLock();
-  clearSpellTimers();
-  frameSequence += 1;
-  try {
-    await applyActionMode('storm');
-
-    // The short desktop action keeps the authentic spell name without inventing
-    // an abridged chant. The full supplied incantation remains above as source text.
-    say(cumulonimbusIncantation.at(-1), 2900);
-    const steps = [
-      ...bridgeRange('storm', 1, 10, 34),
-      ...frameRange('storm', 2, 12, 34),
-      ...frameRange('storm-raise', 2, 31, 34),
-      ['storm-raise-31', 520],
-      ...frameRange('storm-raise', 30, 1, 31),
-      ...frameRange('storm', 11, 1, 34),
-      ...bridgeRange('storm', 9, 1, 34)
-    ];
-    let effectStarted = false;
-    await playFrames(steps, (name) => {
-      if (!effectStarted && name === 'storm-raise-19') {
-        effectStarted = true;
-        startStormEffect();
-      }
-    });
-  } catch (error) {
-    console.error('Cumulonimbus animation failed:', error);
-  } finally {
-    if (lease === interactionLease) {
-      clearSpellTimers();
-      pet.classList.remove('is-storm-effect');
-      try {
-        await applyActionMode('normal');
-      } catch (error) {
-        console.error('Could not restore the normal window after Cumulonimbus:', error);
-      }
-      if (releaseInteractionLock(lease)) {
-        setFrame('front');
+        deferIdle();
       }
     }
   }
@@ -1004,29 +916,74 @@ function startSway() {
   swayFrame = window.requestAnimationFrame(updateSway);
 }
 
+function clearDockHover() {
+  window.clearTimeout(dockHoverTimer);
+  dockHoverTimer = 0;
+  dockHoverPlayed = false;
+}
+
+function canReactOnEdge(edge) {
+  return petState === 'docked-' + edge && !dragState && !interactionLocked
+    && !menuActive && !document.hidden;
+}
+
+function greetOnEdge(edge) {
+  if (!canReactOnEdge(edge) || pet.dataset.gesture === 'wave') return;
+  // Give a visitor priority even during the long folded-arms nap. The new
+  // gesture takes over the same decoded cover, including during a blink.
+  if (activeDockWaveLease) cancelDockMotion();
+  return playDockGesture(edge, 'wave');
+}
+
+// A single visit of the pointer gives one greeting. Short passes and immediate
+// clicks don't trigger a wave. Neither idle nor hover ever changes the shape.
+function queueDockHover() {
+  if (dockHoverTimer || dockHoverPlayed || !activeDockEdge || !canReactOnEdge(activeDockEdge)) return;
+  const edge = activeDockEdge;
+  dockHoverTimer = window.setTimeout(() => {
+    dockHoverTimer = 0;
+    if (canReactOnEdge(edge) && pet.matches(':hover')) {
+      void greetOnEdge(edge);
+      dockHoverPlayed = true;
+    }
+  }, 180);
+}
+
+async function playDockGesture(edge, gesture) {
+  if (!canReactOnEdge(edge) || activeDockWaveLease) return;
+  window.clearTimeout(dockWaveTimer);
+  dockWaveTimer = 0;
+  const motionLease = ++dockMotionLease;
+  activeDockWaveLease = motionLease;
+  pet.dataset.gesture = gesture;
+  try {
+    await playNewClip(`dock-${edge}-${gesture}`, { holdLast: true });
+  } catch (error) {
+    console.error(`Dock ${edge} ${gesture} failed:`, error);
+    if (motionLease === dockMotionLease) showDockPose(edge);
+  } finally {
+    if (activeDockWaveLease === motionLease) {
+      activeDockWaveLease = 0;
+      delete pet.dataset.gesture;
+      if (motionLease === dockMotionLease && petState === 'docked-' + edge) scheduleDockWave(edge);
+    }
+  }
+}
+
 function scheduleDockWave(edge) {
   window.clearTimeout(dockWaveTimer);
-  if (petState !== `docked-${edge}`) return;
-  const delay = 12000 + Math.random() * 14000;
-  dockWaveTimer = window.setTimeout(async () => {
+  if (petState !== 'docked-' + edge) return;
+  const cycle = ['blink', 'rest', 'blink', 'wave'];
+  const gesture = cycle[dockIdleIndex % cycle.length];
+  const delay = gesture === 'blink' ? 3200 + Math.random() * 2400 : 5000 + Math.random() * 3900;
+  dockWaveTimer = window.setTimeout(() => {
     dockWaveTimer = 0;
-    if (petState !== `docked-${edge}`) return;
-    if (dragState || interactionLocked) {
+    if (!canReactOnEdge(edge) || activeDockWaveLease) {
       scheduleDockWave(edge);
       return;
     }
-    const motionLease = ++dockMotionLease;
-    activeDockWaveLease = motionLease;
-    try {
-      await playNewClip(`dock-${edge}-wave`, { holdLast: true });
-    } catch (error) {
-      console.error(`Dock ${edge} wave failed:`, error);
-    } finally {
-      if (activeDockWaveLease === motionLease) activeDockWaveLease = 0;
-      if (motionLease === dockMotionLease && petState === `docked-${edge}`) {
-        scheduleDockWave(edge);
-      }
-    }
+    dockIdleIndex++;
+    void playDockGesture(edge, gesture);
   }, delay);
 }
 
@@ -1083,8 +1040,10 @@ function recoverDockToFree(context) {
 }
 
 async function enterDock(edge, geometry) {
-  if (!['right', 'bottom'].includes(edge)) return false;
+  if (!dockEdges.includes(edge)) return false;
   cancelAutoRedock();
+  interruptFreeAction();
+  pet.classList.remove('faces-right');
   cancelDockMotion();
   activeDockEdge = edge;
   const clipName = `dock-${edge}-enter`;
@@ -1093,7 +1052,6 @@ async function enterDock(edge, geometry) {
   // mode-media. Seed its dimensions before the decoded poster becomes visible;
   // the free-state sprite remains untouched and hidden underneath the poster.
   applyNormalGeometry(geometry);
-  setMediaTone(clipName);
   const motionLease = ++dockMotionLease;
   const lockLease = acquireInteractionLock();
   let revision = stateRevision;
@@ -1211,6 +1169,7 @@ async function enterDock(edge, geometry) {
   }
 
   setPetState(`docked-${edge}`, dockedGeometry);
+  dockIdleIndex = 0;
   scheduleDockWave(edge);
   return true;
 }
@@ -1263,7 +1222,6 @@ function scheduleAutoRedock(
 async function leaveDock(edge) {
   cancelDockMotion();
   const clipName = `dock-${edge}-exit`;
-  setMediaTone(clipName);
   const clip = getNewClip(clipName);
   setPetState(`leaving-${edge}`);
   setMediaMode(true);
@@ -1386,7 +1344,7 @@ async function settleDragResult(result) {
   setPetState('free', result);
   setMediaMode(false);
   const pendingDockEdge = result?.pendingDockEdge;
-  if (pendingDockEdge === 'right' || pendingDockEdge === 'bottom') {
+  if (dockEdges.includes(pendingDockEdge)) {
     scheduleAutoRedock(pendingDockEdge);
     return true;
   }
@@ -1462,61 +1420,20 @@ function resetDock(geometry) {
     .finally(() => releaseInteractionLock(lockLease));
 }
 
-function queueTapAction() {
+function queueTapAction(action) {
   const now = Date.now();
-  if (now - lastTap < 320) {
+  if (lastTap && now - lastTap < 320) {
     clearPendingTap({ clearTimestamp: true });
-    castWaterBall();
+    void castSpell('water');
     return;
   }
-
   lastTap = now;
   pendingTapTimer = window.setTimeout(() => {
     pendingTapTimer = 0;
     if (lastTap !== now || petState !== 'free') return;
-    const actions = ['hat', 'stretch', 'wave', 'braid', 'coquettish'];
-    performAction(actions[Math.floor(Math.random() * actions.length)]);
     lastTap = 0;
-  }, 330);
-}
-
-async function runLiftFrames(pointerId) {
-  const sequence = ++frameSequence;
-  const liftSteps = [
-    ...bridgeRange('lift', 1, 10, 34),
-    ...frameRange('lift', 1, 30, 34)
-  ];
-  await preloadFrameSteps(liftSteps);
-  if (sequence !== frameSequence) return;
-
-  currentLiftIndex = 1;
-  currentLiftBridgeIndex = 1;
-  for (const [name, duration] of bridgeRange('lift', 1, 10, 34)) {
-    if (sequence !== frameSequence || !dragState?.lifted || dragState.pointerId !== pointerId) return;
-    currentLiftBridgeIndex = Number(name.slice(-2));
-    setFrame(name);
-    await wait(duration);
-  }
-
-  for (const [name, duration] of frameRange('lift', 2, 18, 32)) {
-    if (sequence !== frameSequence || !dragState?.lifted || dragState.pointerId !== pointerId) return;
-    currentLiftIndex = Number(name.slice(-2));
-    setFrame(name);
-    await wait(duration);
-  }
-
-  const loop = [
-    ...frameRange('lift', 18, 30, 34),
-    ...frameRange('lift', 29, 18, 34)
-  ];
-  while (sequence === frameSequence && dragState?.lifted && dragState.pointerId === pointerId) {
-    for (const [name, duration] of loop) {
-      if (sequence !== frameSequence || !dragState?.lifted) return;
-      currentLiftIndex = Number(name.slice(-2));
-      setFrame(name);
-      await wait(duration);
-    }
-  }
+    void performAction(action);
+  }, 325);
 }
 
 function activateLift(pointerId) {
@@ -1531,7 +1448,8 @@ function activateLift(pointerId) {
   document.body.classList.add('is-lifted');
   window.roxy.setDragLift(true, dragState.screenX, dragState.screenY);
   startSway();
-  runLiftFrames(pointerId);
+  frameSequence++;
+  setFrame('lift');
 }
 
 function startDockWindowDrag(pointerId) {
@@ -1553,7 +1471,6 @@ function startDockWindowDrag(pointerId) {
     && (dragState === currentDrag || currentDrag.released)
   );
   const clipName = `dock-${edge}-exit`;
-  setMediaTone(clipName);
   currentDrag.dockPosterToken = 0;
   currentDrag.startPromise = preloadClip(clipName)
     .then(() => stageDockPoster(clipName, isLiveDockDrag))
@@ -1640,6 +1557,8 @@ function recoverAbandonedPointerDrag(context, pointerId = dragState?.pointerId) 
 
 async function pointerDown(event) {
   notePointerActivity({ clearTapTimestamp: event.button !== 0 });
+  deferIdle();
+  interruptFreeAction();
   if (event.button !== 0 || interactionLocked || dragState || dockRecoveryPromise) return;
   const dockEdge = petState.startsWith('docked-')
     ? (activeDockEdge || edgeFromState())
@@ -1654,7 +1573,10 @@ async function pointerDown(event) {
     setFrame('front');
   }
 
+  const right = pet.classList.contains('faces-right');
+  const frac = event.clientX / window.innerWidth;
   dragState = {
+    reaction: reaction(right ? 1 - frac : frac, event.clientY / window.innerHeight, outfit),
     pointerId: event.pointerId,
     startX: event.screenX,
     startY: event.screenY,
@@ -1736,7 +1658,7 @@ function pointerMove(event) {
     // Movement means the old edge/return target is no longer intentional.
     cancelAutoRedock();
     if (dragState.fromDockEdge) {
-      // A docked pet has its own exit state. Never route right/bottom drags
+      // A docked pet has its own exit state. Never route edge drags
       // through the standing-only lift/drag state or its sprite sequence.
       setPetState(`leaving-${dragState.fromDockEdge}`);
       startDockWindowDrag(event.pointerId);
@@ -1820,12 +1742,7 @@ async function pointerUp(event) {
   await settleDragResult(result);
 
   if (wasLifted) {
-    const releaseSteps = currentLiftBridgeIndex < 10
-      ? bridgeRange('lift', currentLiftBridgeIndex, 1, 28)
-      : [
-          ...frameRange('lift', currentLiftIndex, 1, 28),
-          ...bridgeRange('lift', 9, 1, 28)
-        ];
+    const releaseSteps = [['ready', 100], ['blink', 115]];
     const revision = stateRevision;
     const lockLease = acquireInteractionLock();
     try {
@@ -1848,9 +1765,12 @@ async function pointerUp(event) {
   document.body.classList.remove('is-lifted');
   setFrame('front');
   if (wasMoved || wasCancelled) return;
-  queueTapAction();
+  queueTapAction(finishedDrag.reaction);
 }
 
+pet.addEventListener('pointerenter', queueDockHover);
+pet.addEventListener('pointerleave', clearDockHover);
+pet.addEventListener('pointermove', queueDockHover);
 pet.addEventListener('pointerdown', pointerDown);
 pet.addEventListener('pointermove', pointerMove);
 pet.addEventListener('pointerup', pointerUp);
@@ -1877,7 +1797,8 @@ pet.addEventListener('lostpointercapture', (event) => {
 });
 pet.addEventListener('contextmenu', (event) => {
   event.preventDefault();
-  if (!interactionLocked) window.roxy.showMenu();
+  interruptFreeAction();
+  if (!interactionLocked && !dragState) window.roxy.showMenu();
 });
 window.addEventListener('blur', () => {
   if (dragState) recoverAbandonedPointerDrag('window blurred during drag');
@@ -1888,49 +1809,89 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-window.roxy.onSpeak(() => {
-  cancelAutoRedock();
-  if (!interactionLocked && petState === 'free') {
-    say(lines[Math.floor(Math.random() * lines.length)]);
-  }
-});
-window.roxy.onCast(() => {
-  cancelAutoRedock();
-  castWaterBall();
-});
-window.roxy.onStorm(() => {
-  cancelAutoRedock();
-  castCumulonimbus();
-});
-window.roxy.onAction((action) => {
-  cancelAutoRedock();
-  performAction(action);
-});
-window.roxy.onInteraction(() => {
+function prepareCommand() {
   clearPendingTap({ clearTimestamp: true });
   cancelAutoRedock();
-});
-window.roxy.onDockReset(resetDock);
-
-window.setTimeout(() => {
-  if (petState === 'free') say('我叫洛琪希，请多指教。', 4200);
-}, 900);
-
-function scheduleIdleLine() {
-  const delay = 42000 + Math.random() * 38000;
-  window.setTimeout(() => {
-    if (
-      !document.hidden &&
-      !dragState &&
-      !interactionLocked &&
-      petState === 'free' &&
-      !autoRedockEdge
-    ) {
-      const actions = ['stretch', 'wave', 'braid', 'coquettish'];
-      performAction(actions[Math.floor(Math.random() * actions.length)]);
-    }
-    scheduleIdleLine();
-  }, delay);
+  interruptFreeAction();
+  deferIdle();
 }
 
-scheduleIdleLine();
+async function runCommand(action) {
+  if (dragState || interactionLocked) return;
+  const target = dockEdges.find(edge => action === 'dock-' + edge);
+  if (target && petState === 'docked-' + target) {
+    menuActive = false;
+    await greetOnEdge(target);
+    return;
+  }
+  if (petState.startsWith('docked-')) await leaveDock(edgeFromState());
+  if (petState !== 'free' || interactionLocked) return;
+  menuActive = false;
+  prepareCommand();
+  if (target) {
+    const lock = acquireInteractionLock();
+    let geometry;
+    try {
+      geometry = await window.roxy.redock(target);
+    } catch (error) {
+      console.error('Could not prepare the selected edge:', error);
+    } finally {
+      releaseInteractionLock(lock);
+    }
+    if (geometry && lock === interactionLease) await enterDock(target, geometry);
+  } else if (action === 'left' || action === 'right') {
+    await walk(action === 'left' ? -1 : 1, false);
+  } else if (action === 'water' || action === 'storm') {
+    await castSpell(action);
+  } else if (action === 'speak') {
+    say(lines[Math.floor(Math.random() * lines.length)]);
+    await performAction('wave');
+  } else {
+    await performAction(action);
+  }
+}
+window.roxy.onSpeak(() => { void runCommand('speak'); });
+window.roxy.onCast(() => { void runCommand('water'); });
+window.roxy.onStorm(() => { void runCommand('storm'); });
+window.roxy.onAction((action) => { void runCommand(action); });
+window.roxy.onWander((enabled) => {
+  wander = enabled;
+  idleDeck = [];
+  prepareCommand();
+});
+window.roxy.onOutfit((id) => { void wear(id); });
+window.roxy.onInteraction(prepareCommand);
+window.roxy.onDockReset(resetDock);
+window.roxy.onMenu((open) => {
+  menuActive = open;
+  if (open) prepareCommand();
+  else deferIdle();
+});
+document.addEventListener('visibilitychange', () => {
+  interruptFreeAction();
+  deferIdle();
+});
+
+window.setTimeout(() => {
+  if (canAnimate() && !pet.dataset.action && performance.now() < idleDue && idleDeck.length === 0 && !lastTap && stateRevision === 0) void performAction('wave');
+}, 800);
+
+function idleTick() {
+  if (wardrobeRequest && !interactionLocked && !dragState && !menuActive) {
+    void wear(wardrobeRequest);
+    return;
+  }
+  if (!canAnimate() || pet.dataset.action) return;
+  const now = performance.now();
+  if (now >= idleDue) {
+    if (!idleDeck.length) idleDeck = routine(wander, block++);
+    const action = idleDeck.shift();
+    deferIdle();
+    if (action === 'walk') void walk(nextDirection, true);
+    else void performAction(action);
+  } else if (now >= eyesDue) {
+    eyesDue = now + 3500 + Math.random()*3000;
+    void performAction('blink');
+  }
+}
+window.setInterval(idleTick, 350);

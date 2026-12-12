@@ -7,19 +7,16 @@
       content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>洛琪希桌宠</title>
+    <title>洛琪希桌宠 · 3.1</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <main id="pet" aria-label="洛琪希桌宠">
       <div id="bubble" class="bubble" role="status" aria-live="polite"></div>
       <div class="character-stage">
-        <div class="magic-aura" aria-hidden="true"></div>
-        <div id="particles" class="particles" aria-hidden="true"></div>
         <img
           id="sprite"
           class="sprite"
-          src="../assets/frames-unified/turn-front.png"
           alt="洛琪希"
           draggable="false"
         />
@@ -33,7 +30,6 @@
         <img
           id="frontHandoff"
           class="sprite sprite-handoff"
-          src="../assets/frames-unified/turn-front.png"
           alt=""
           aria-hidden="true"
           draggable="false"
@@ -54,7 +50,7 @@
         <div id="rain" class="rain"></div>
       </div>
     </main>
-    <script src="../assets/animations/new/manifest.js"></script>
+    <script src="motion.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>

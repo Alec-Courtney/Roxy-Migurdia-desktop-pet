@@ -69,8 +69,9 @@ test('desktop timing stays active while the transparent pet window is unfocused'
   assert.match(main, /backgroundThrottling:\s*false/);
 });
 
-test('renderer has no automatic blink state or timer', () => {
+test('Mini blinks use the shared idle scheduler without a competing legacy timer', () => {
   assert.doesNotMatch(renderer, /blinkFrames|scheduleBlink|activeBlinkPose|cancelBlink/);
+  assert.match(renderer, /function idleTick\(\)[\s\S]+performAction\('blink'\)/);
 });
 
 test('dock animations are loaded on demand instead of all at startup', () => {
@@ -78,7 +79,7 @@ test('dock animations are loaded on demand instead of all at startup', () => {
   assert.match(renderer, /await preloadClip\(clipName\)/);
 });
 
-test('legacy PNG actions are also loaded only when their sequence is used', () => {
+test('individual poses are loaded only when their sequence is used', () => {
   assert.doesNotMatch(renderer, /Object\.values\(frames\).*new Image/s);
   assert.doesNotMatch(renderer, /framesReady/);
   assert.match(renderer, /await preloadFrameSteps\(steps\)/);

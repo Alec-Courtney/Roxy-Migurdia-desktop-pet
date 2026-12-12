@@ -27,7 +27,7 @@ test('clampFreeBounds handles negative-coordinate displays and both call forms',
   assert.deepEqual(clampFreeBounds({ bounds, workArea: LEFT_WORK_AREA }), expected);
 });
 
-test('chooseDockEdge only selects the right or bottom threshold strips', () => {
+test('chooseDockEdge respects the right and bottom threshold strips', () => {
   assert.equal(chooseDockEdge({
     bounds: { x: 1500, y: 500, width: 170, height: 270 },
     workArea: PRIMARY_WORK_AREA,
@@ -359,4 +359,46 @@ test('computeFreeReturnBounds restores normal size, leaves a margin, and stays i
     edge: 'bottom',
     margin: 24
   }), { x: -550, y: 746, width: 170, height: 270 });
+});
+
+test('Mini left-edge selection, corner intent and free return are display relative', () => {
+  for (const workArea of [PRIMARY_WORK_AREA,LEFT_WORK_AREA]) {
+    for (const [width,height,threshold] of [[112,139,6],[152,189,8],[200,248,11],[280,347,15]]) {
+      const x=workArea.x+threshold;
+      const y=workArea.y+workArea.height-height-threshold;
+      const choose=(x,y,dx,dy)=>chooseDockEdge({workArea,bounds:{x,y,width,height},
+        movement:{from:{x:260,y:260},to:{x:260+dx,y:260+dy}},threshold});
+      assert.equal(choose(x,100,-10,0),'left');
+      assert.equal(choose(x+1,100,-10,0),null);
+      assert.equal(choose(workArea.x-width,100,-10,0),null);
+      assert.equal(choose(x,y,-8.5,3.25),'left');
+      assert.equal(choose(x,y,-2,7),'bottom');
+      assert.equal(choose(x-2,y-1,0,0),'left');
+      assert.equal(choose(x-1,y+2,0,0),'bottom');
+      assert.equal(choose(workArea.x+300,workArea.y,0,-20),null);
+      assert.deepEqual(computeFreeReturnBounds({
+        edge:'left',bounds:{x,y,width,height},workArea,margin:28
+      }),{x:workArea.x+28,y,width,height});
+    }
+  }
+});
+
+test('an inset left reference mirrors the crop and keeps one fixed native canvas', () => {
+  const args = {
+    workArea:LEFT_WORK_AREA, freeBounds:{x:-1640,y:115,width:200,height:250},
+    mediaWidth:400, mediaHeight:500, overlap:8, mediaAlignX:.5, mediaAlignY:1,
+    dockedShapePadding:4
+  };
+  const left=computeDockLayout({...args,edge:'left',lineRatio:.15,
+    dockedMediaBounds:{x:60,y:144,width:180,height:296}});
+  const right=computeDockLayout({...args,edge:'right',lineRatio:.85,
+    dockedMediaBounds:{x:160,y:144,width:180,height:296}});
+  assert.deepEqual(left.dockBounds,{x:-1920,y:115,width:178,height:250});
+  assert.deepEqual(left.dockCanvasBounds,{x:-1942,y:115,width:200,height:250});
+  assert.deepEqual(left.dockShape,{x:22,y:0,width:178,height:250});
+  assert.equal(left.dockCanvasBounds.x+left.dockShape.x,LEFT_WORK_AREA.x);
+  assert.equal(left.dockedShape.x+left.dockedShape.width,200-right.dockedShape.x);
+  assert.equal(left.dockedShape.width,right.dockedShape.width);
+  assert.equal(left.dockedShape.y,right.dockedShape.y);
+  assert.equal(left.dockedShape.height,right.dockedShape.height);
 });

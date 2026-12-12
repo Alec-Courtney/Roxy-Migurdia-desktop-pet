@@ -40,7 +40,7 @@ body.mode-storm {
 
 .character-stage {
   position: absolute;
-  inset: 5.5% 0 0;
+  inset: 0;
 }
 
 body.mode-media .character-stage,
@@ -56,12 +56,13 @@ body.mode-dock #pet {
   overflow: hidden;
 }
 
+body.mode-water .character-stage,
 body.mode-storm .character-stage {
   inset: auto;
-  z-index: 6;
-  left: calc(var(--action-character-left) - var(--normal-width) * 0.024);
+  z-index: 5;
+  left: var(--action-character-left);
   top: var(--action-character-top);
-  width: calc(var(--normal-width) * 1.048);
+  width: var(--normal-width);
   height: var(--normal-height);
 }
 
@@ -77,7 +78,7 @@ body.mode-storm .character-stage {
   filter: drop-shadow(0 6px 4px rgb(20 29 52 / 18%));
   transition: filter 180ms ease, opacity 100ms linear;
   transform: rotate(var(--drag-angle, 0deg)) translateY(var(--drag-bob, 0px));
-  transform-origin: 52% 29%;
+  transform-origin: 52% 36%;
   will-change: transform;
 }
 
@@ -143,51 +144,64 @@ body.is-dock-poster #pet:hover .sprite {
   transform-origin: center;
 }
 
-body[data-media-tone="right"] {
-  --media-brightness: 1.131;
-  --media-contrast: 0.901;
+#pet.faces-right #sprite {
+  scale: -1 1;
 }
 
-body[data-media-tone="bottom"] {
-  --media-brightness: 1.086;
-  --media-contrast: 0.963;
+#pet.is-practicing::after,
+#pet.is-dozing::after,
+#pet.is-delighted::after {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  font-family: "Segoe UI Symbol", "Microsoft YaHei UI", sans-serif;
+  line-height: 1;
+  font-weight: bold;
+  font-size: clamp(13px, 11vw, 28px);
+  animation: float-away 1.05s ease-out infinite;
 }
 
-body[data-media-tone="braid"] {
-  --media-brightness: 1.1;
-  --media-contrast: 0.915;
+#pet.is-practicing::after {
+  content: '✧';
+  color: #ceffff;
+  text-shadow: 0 0 3px #168dd8, 0 0 9px #5dbdff;
+  left: 14%;
+  top: 48%;
 }
 
-body[data-media-tone="coquettish"] {
-  --media-brightness: 1.085;
-  --media-contrast: 0.933;
+#pet.is-delighted::after {
+  content: '♥';
+  color: #fb8694;
+  text-shadow: 0 0 2px white, 1px 1px 1px #9a596c;
+  left: 13%;
+  top: 56%;
 }
 
-body[data-media-tone="stretch"] {
-  --media-brightness: 1.082;
-  --media-contrast: 0.939;
+#pet.is-dozing::after {
+  content: 'z ᴢ';
+  color: #c4e5ff;
+  text-shadow: 1px 1px 2px #344575;
+  left: 9%;
+  top: 52%;
+  animation-duration: 1.65s;
 }
 
-body[data-media-tone] .sprite {
-  filter: brightness(var(--media-brightness)) contrast(var(--media-contrast));
+#pet.faces-right::after {
+  left: auto;
+  right: 12%;
 }
 
-body[data-media-tone] #pet:hover .sprite {
-  filter:
-    brightness(var(--media-brightness))
-    contrast(var(--media-contrast))
-    brightness(1.025);
+@keyframes float-away {
+  from { transform: translateY(10%) scale(.7) rotate(-10deg); opacity: 0; }
+  24%, 65% { opacity: 1; }
+  to { transform: translateY(-100%) rotate(12deg); opacity: 0; }
 }
 
 body.mode-media .ground-glow,
-body.mode-media .magic-aura,
-body.mode-media .particles,
 body.mode-media .bubble,
 body.mode-media .water-effect,
 body.mode-media .storm-effect,
 body.is-dock-poster .ground-glow,
-body.is-dock-poster .magic-aura,
-body.is-dock-poster .particles,
 body.is-dock-poster .bubble,
 body.is-dock-poster .water-effect,
 body.is-dock-poster .storm-effect {
@@ -197,19 +211,14 @@ body.is-dock-poster .storm-effect {
 .ground-glow {
   position: absolute;
   z-index: 1;
-  left: 31%;
-  right: 25%;
-  bottom: 1.2%;
+  left: 34%;
+  right: 34%;
+  bottom: 2%;
   height: 2.4%;
   border-radius: 50%;
   background: rgb(35 52 83 / 14%);
   filter: blur(5px);
   animation: shadow-breathe 4.8s ease-in-out infinite;
-}
-
-body.mode-water .ground-glow {
-  left: 67%;
-  right: 9%;
 }
 
 body.is-lifted .ground-glow {
@@ -219,7 +228,7 @@ body.is-lifted .ground-glow {
 .bubble {
   position: absolute;
   z-index: 8;
-  top: 1.5%;
+  top: 2%;
   left: 50%;
   width: max-content;
   max-width: 95%;
@@ -257,48 +266,6 @@ body.is-lifted .ground-glow {
   transform: translate(-50%, 0) scale(1);
 }
 
-.magic-aura {
-  position: absolute;
-  z-index: 0;
-  left: 13%;
-  top: 20%;
-  width: 74%;
-  aspect-ratio: 1;
-  border: 2px solid rgb(96 192 255 / 0%);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(112 210 255 / 20%) 0%, rgb(73 148 255 / 6%) 46%, transparent 70%);
-  opacity: 0;
-  transform: scale(0.5) rotate(-15deg);
-}
-
-.particles {
-  position: absolute;
-  z-index: 5;
-  inset: 14% 8% 8%;
-  pointer-events: none;
-}
-
-.particle {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--size);
-  height: calc(var(--size) * 1.55);
-  border-radius: 60% 40% 58% 42%;
-  background: linear-gradient(145deg, #baf3ff 8%, #4ebdff 48%, #2466d4 100%);
-  box-shadow: 0 0 8px rgb(76 190 255 / 72%);
-  opacity: 0;
-  transform: rotate(45deg) scale(0.2);
-}
-
-#pet.is-casting .magic-aura {
-  animation: aura-bloom 1.35s ease-out;
-}
-
-#pet.is-casting .particle {
-  animation: water-orbit 1.15s var(--delay) cubic-bezier(0.15, 0.7, 0.2, 1) both;
-}
-
 .water-effect,
 .storm-effect {
   position: absolute;
@@ -309,10 +276,21 @@ body.is-lifted .ground-glow {
   opacity: 0;
 }
 
+.water-effect {
+  /* The cast and raised-staff jewels are at (68, 365) and (97, 308)
+     respectively on the 432 x 536 character sheet. */
+  --jewel-x: calc(100% - .843 * var(--normal-width));
+  --jewel-y: 68%;
+}
+
+#pet.faces-right .water-effect {
+  transform: scaleX(-1);
+}
+
 .water-orb {
   position: absolute;
-  left: 40%;
-  top: 43%;
+  left: var(--jewel-x);
+  top: var(--jewel-y);
   width: clamp(24px, 11.5vw, 38px);
   aspect-ratio: 1;
   border: 2px solid rgb(216 250 255 / 92%);
@@ -353,8 +331,8 @@ body.is-lifted .ground-glow {
 
 .water-trail i {
   position: absolute;
-  left: 40%;
-  top: 43%;
+  left: var(--jewel-x);
+  top: var(--jewel-y);
   width: var(--size);
   height: calc(var(--size) * 1.45);
   border-radius: 65% 35% 58% 42%;
@@ -377,6 +355,7 @@ body.is-lifted .ground-glow {
 
 .storm-effect {
   z-index: 4;
+  mask-image: radial-gradient(ellipse 62% 68% at center, black 60%, transparent 100%);
 }
 
 #pet.is-storm-effect .storm-effect {
@@ -474,23 +453,11 @@ body.is-lifted .ground-glow {
   48% { opacity: 0.4; transform: scaleX(0.93); }
 }
 
-@keyframes aura-bloom {
-  0% { opacity: 0; transform: scale(0.45) rotate(-15deg); border-color: rgb(96 192 255 / 0%); }
-  32% { opacity: 0.9; border-color: rgb(124 218 255 / 65%); }
-  100% { opacity: 0; transform: scale(1.15) rotate(35deg); border-color: rgb(96 192 255 / 0%); }
-}
-
-@keyframes water-orbit {
-  0% { opacity: 0; transform: translate(0, 16px) rotate(45deg) scale(0.2); }
-  30% { opacity: 1; }
-  75% { opacity: 0.9; }
-  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(225deg) scale(1.15); }
-}
-
 @keyframes water-charge-fire {
+  0%, 41% { left: calc(100% - .775 * var(--normal-width)); top: 57.5%; }
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.08); }
   18% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.55); }
-  48% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  45% { left: var(--jewel-x); top: var(--jewel-y); opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
   61% { opacity: 1; transform: translate(-50%, -50%) scale(0.94); }
   100% { opacity: 0; transform: translate(calc(-50% - 47vw), calc(-50% - 3vh)) scale(0.82); }
 }

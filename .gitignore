@@ -2,7 +2,11 @@
 node_modules/
 .pnpm-store/
 
-# Electron build output (keep only the portable community build in Git)
+# Keep historic 1.0 and 2.0 LFS builds. Ship Mini binaries via GitHub Releases.
+*.exe
+*.exe.blockmap
+*.nsis.7z
+win-unpacked/
 release/*
 !release/1.0/
 release/1.0/*

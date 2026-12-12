@@ -2,6 +2,7 @@
 
 const DEFAULT_RETURN_MARGIN = 24;
 const DIRECTION_EPSILON = 1e-6;
+const DOCK_EDGES = Object.freeze(['left', 'right', 'bottom']);
 
 function isFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);
@@ -94,8 +95,8 @@ function normalizedEdgeProgress(gap, threshold, span) {
  * Pick the supported dock edge for the final bounds of a drag.
  *
  * The caller invokes this only when the drag ends. Merely being elsewhere on
- * screen never selects an edge: the right/bottom side of the window must have
- * entered the corresponding threshold strip. At the bottom-right corner the
+ * screen never selects an edge. A side or the bottom of the window must have
+ * entered the corresponding threshold strip. At either bottom corner the
  * outward component of the last movement wins; ties fall back to normalized
  * progress through each edge's threshold/boundary.
  */
@@ -112,6 +113,9 @@ function chooseDockEdge({ bounds: boundsInput, workArea: workAreaInput, movement
   const boundsBottom = bounds.y + bounds.height;
   const overlapsVertically = bounds.y < bottom && boundsBottom > workArea.y;
   const overlapsHorizontally = bounds.x < right && boundsRight > workArea.x;
+  const nearLeft = overlapsVertically
+    && boundsRight > workArea.x
+    && bounds.x <= workArea.x + threshold;
   const nearRight = overlapsVertically
     && bounds.x < right
     && boundsRight >= right - threshold;
@@ -119,23 +123,26 @@ function chooseDockEdge({ bounds: boundsInput, workArea: workAreaInput, movement
     && bounds.y < bottom
     && boundsBottom >= bottom - threshold;
 
-  if (!nearRight && !nearBottom) return null;
-  if (nearRight && !nearBottom) return 'right';
-  if (nearBottom && !nearRight) return 'bottom';
-
+  if (!nearRight && !nearLeft) return nearBottom ? 'bottom' : null;
   const delta = movementComponents(movement);
-  const towardRight = Math.max(0, delta.x);
+  const leftGap = bounds.x - workArea.x;
+  const rightGap = right - boundsRight;
+  // On a tiny display both side strips can intersect the window.
+  const useLeft = nearLeft && (!nearRight || delta.x < 0 || (delta.x === 0 && leftGap < rightGap));
+  const side = useLeft ? 'left' : 'right';
+  if (!nearBottom) return side;
+  const towardSide = Math.max(0, useLeft ? -delta.x : delta.x);
   const towardBottom = Math.max(0, delta.y);
-  if (towardRight > towardBottom + DIRECTION_EPSILON) return 'right';
-  if (towardBottom > towardRight + DIRECTION_EPSILON) return 'bottom';
+  if (towardSide > towardBottom + DIRECTION_EPSILON) return side;
+  if (towardBottom > towardSide + DIRECTION_EPSILON) return 'bottom';
 
-  const rightProgress = normalizedEdgeProgress(right - boundsRight, threshold, bounds.width);
+  const sideProgress = normalizedEdgeProgress(useLeft ? leftGap : rightGap, threshold, bounds.width);
   const bottomProgress = normalizedEdgeProgress(bottom - boundsBottom, threshold, bounds.height);
-  return bottomProgress > rightProgress ? 'bottom' : 'right';
+  return bottomProgress > sideProgress ? 'bottom' : side;
 }
 
 /**
- * Calculate a cropped BrowserWindow for a right/bottom dock animation.
+ * Calculate the visible crop on a fixed-size dock canvas.
  *
  * The media is laid out once against the fixed normal window using `contain`.
  * Cropping therefore never rescales or recentres the animation. `lineOffset`
@@ -156,8 +163,8 @@ function computeDockLayout({
   dockedMediaBounds: dockedMediaBoundsInput = null,
   dockedShapePadding = 0
 }) {
-  if (edge !== 'right' && edge !== 'bottom') {
-    throw new TypeError("edge must be 'right' or 'bottom'");
+  if (!DOCK_EDGES.includes(edge)) {
+    throw new TypeError("edge must be 'left', 'right' or 'bottom'");
   }
   const freeBounds = readRect(freeBoundsInput, 'freeBounds');
   const workArea = readRect(workAreaInput, 'workArea');
@@ -186,14 +193,15 @@ function computeDockLayout({
   const renderHeight = mediaHeight * mediaScale;
   const mediaOffsetX = (normalWidth - renderWidth) * mediaAlignX;
   const mediaOffsetY = (normalHeight - renderHeight) * mediaAlignY;
-  const lineOffset = edge === 'right'
-    ? mediaOffsetX + renderWidth * lineRatio
-    : mediaOffsetY + renderHeight * lineRatio;
+  const lineOffset = edge === 'bottom'
+    ? mediaOffsetY + renderHeight * lineRatio
+    : mediaOffsetX + renderWidth * lineRatio;
 
   let width = normalWidth;
   let height = normalHeight;
-  if (edge === 'right') {
-    width = Math.max(1, Math.min(normalWidth, Math.ceil(lineOffset + overlap)));
+  if (edge !== 'bottom') {
+    const visible = edge === 'left' ? normalWidth - lineOffset : lineOffset;
+    width = Math.max(1, Math.min(normalWidth, Math.ceil(visible + overlap)));
   } else {
     height = Math.max(1, Math.min(normalHeight, Math.ceil(lineOffset + overlap)));
   }
@@ -206,9 +214,9 @@ function computeDockLayout({
 
   const workRight = workArea.x + workArea.width;
   const workBottom = workArea.y + workArea.height;
-  const dockBounds = edge === 'right'
+  const dockBounds = edge !== 'bottom'
     ? {
-        x: workRight - width,
+        x: edge === 'left' ? workArea.x : workRight - width,
         y: clamp(freeBounds.y, workArea.y, workBottom - height),
         width,
         height
@@ -222,17 +230,18 @@ function computeDockLayout({
 
   // Keep the native BrowserWindow at its normal size. `dockBounds` remains
   // the exact screen-space rectangle that the old, physically cropped window
-  // occupied; `dockShape` applies that same top-left crop without changing the
+  // occupied; `dockShape` applies that same crop without changing the
   // media viewport, scale, registration, or per-frame camera correction.
   // The unused part of `dockCanvasBounds` extends past the work-area edge.
+  const cropX = edge === 'left' ? normalWidth - width : 0;
   const dockCanvasBounds = {
-    x: dockBounds.x,
+    x: dockBounds.x - cropX,
     y: dockBounds.y,
     width: normalWidth,
     height: normalHeight
   };
   const dockShape = {
-    x: 0,
+    x: cropX,
     y: 0,
     width: dockBounds.width,
     height: dockBounds.height
@@ -307,15 +316,17 @@ function computeFreeReturnBounds({ bounds: boundsInput, workArea: workAreaInput,
     height: normalHeight
   }, 'bounds');
   const workArea = readRect(workAreaInput, 'workArea');
-  if (edge !== 'right' && edge !== 'bottom') {
-    throw new TypeError("edge must be 'right' or 'bottom'");
+  if (!DOCK_EDGES.includes(edge)) {
+    throw new TypeError("edge must be 'left', 'right' or 'bottom'");
   }
   if (!isFiniteNumber(margin) || margin < 0) {
     throw new TypeError('margin must be a non-negative finite number');
   }
 
   const candidate = { ...bounds };
-  if (edge === 'right') {
+  if (edge === 'left') {
+    candidate.x = workArea.x + Math.round(margin);
+  } else if (edge === 'right') {
     candidate.x = workArea.x + workArea.width - bounds.width - Math.round(margin);
   } else {
     candidate.y = workArea.y + workArea.height - bounds.height - Math.round(margin);
@@ -324,6 +335,7 @@ function computeFreeReturnBounds({ bounds: boundsInput, workArea: workAreaInput,
 }
 
 module.exports = {
+  DOCK_EDGES,
   chooseDockEdge,
   computeDockLayout,
   computeFreeReturnBounds,
