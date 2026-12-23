@@ -1,7 +1,7 @@
 {
   "name": "roxy-desktop-pet-mini",
   "version": "4.0.0",
-  "description": "洛琪希桌宠 Mini，内置日语语音和中文字幕",
+  "description": "洛琪希桌宠 4.0，内置日语语音和中文字幕",
   "main": "main.js",
   "author": "Alec-Courtney",
   "license": "SEE LICENSE IN LICENSE",
@@ -21,7 +21,7 @@
   },
   "build": {
     "appId": "com.roxy.desktop.pet.mini",
-    "productName": "洛琪希桌宠 Mini",
+    "productName": "洛琪希桌宠 4.0",
     "electronDist": "node_modules/electron/dist",
     "asar": true,
     "compression": "maximum",
