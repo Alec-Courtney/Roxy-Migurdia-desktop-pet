@@ -6,11 +6,26 @@
 
 支持 Windows 10 / 11 x64。先从托盘退出旧版，再双击 `RoxyDesktopPet-4.0-x64.exe`。50 句日语配音和中文字幕已经内置，离线可用，无需安装模型或另下语音包。便携版没有数字签名。
 
-[![洛琪希桌宠 4.0 展示视频封面，点击下载横屏版](docs/roxy-4.0.jpg)](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v4.0.0/RoxyDesktopPet-4.0-Demo.mp4)
+[![夕阳下，洛琪希举起魔杖凝出一颗水球。点击下载短片](docs/roxy-4.0.jpg)](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v4.0.0/RoxyDesktopPet-4.0-Demo.mp4)
 
-**54 秒展示视频**　[横屏 16∶9](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v4.0.0/RoxyDesktopPet-4.0-Demo.mp4) · [竖屏 9∶16](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v4.0.0/RoxyDesktopPet-4.0-Vertical.mp4) · [中日双语字幕](docs/roxy-4.0.srt)
+**洛琪希老师，说好的小水球呢？**　[下载短片](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v4.0.0/RoxyDesktopPet-4.0-Demo.mp4) · [中日双语字幕](docs/roxy-4.0.srt)
 
-视频用桌宠原有动画演示换装、散步和水弹。第 18 秒起，可以看到 4.0 实际窗口中的贴底问候、字幕跟随和隐藏唤回。
+「能陪我练习魔法吗？」她说先从小水球开始。可我怎么听见她在念豪雷积雨云的咒语……
+
+<details>
+<summary>怎样在自己的桌面上试一遍？</summary>
+
+短片剪自 4.0 桌宠窗口实录，另配桌面背景、鼠标轨迹和音乐，放大了中文气泡。片中的动作需要分别触发，台词顺序每次都可能不同。
+
+| 片中时刻 | 操作 |
+| --- | --- |
+| 00:00、00:24、00:39 | 右键选「和洛琪希说话」。关于鼠标、陪她练习和下雨的三句都在随机对话里。 |
+| 00:04 起 | 依次点帽子、身体和发辫，再右键选「向左走」。 |
+| 00:18 起 | 她贴在下沿时把鼠标移到她身上，等她开口再点一下。单击托盘图标可以隐藏或唤回她。 |
+| 00:28 起 | 右键选「动作 → 练习魔法」，双击施展水弹，等动作结束后再右键选「施展豪雷积雨云」。 |
+| 00:43 起 | 换上睡裙，点眼睛看她揉眼，再右键选「动作 → 打个盹」。 |
+
+</details>
 
 ## 听听洛琪希的声音
 
