@@ -6,9 +6,11 @@
 
 支持 Windows 10 / 11 x64。先从托盘退出旧版，再双击 `RoxyDesktopPet-4.0-x64.exe`。50 句日语配音和中文字幕已经内置，离线可用，无需安装模型或另下语音包。便携版没有数字签名。
 
-![日常魔法师、旅行斗篷和荷叶边睡裙](docs/mini.png)
+[![洛琪希桌宠 4.0 展示视频封面，点击下载横屏版](docs/roxy-4.0.jpg)](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v4.0.0/RoxyDesktopPet-4.0-Demo.mp4)
 
-[查看走路和换装](docs/mini.gif) · [交叉刘海近景](docs/mini-bangs.png) · [全部 144 格表情](docs/mini-faces.webp)
+**54 秒展示视频**　[横屏 16∶9](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v4.0.0/RoxyDesktopPet-4.0-Demo.mp4) · [竖屏 9∶16](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v4.0.0/RoxyDesktopPet-4.0-Vertical.mp4) · [中日双语字幕](docs/roxy-4.0.srt)
+
+视频用桌宠原有动画演示换装、散步和水弹。第 18 秒起，可以看到 4.0 实际窗口中的贴底问候、字幕跟随和隐藏唤回。
 
 ## 听听洛琪希的声音
 
@@ -47,6 +49,10 @@
 预览把三处动作放在一起，实际桌面只显示一位洛琪希。
 
 ## 日常互动
+
+![日常魔法师、旅行斗篷和荷叶边睡裙](docs/mini.png)
+
+[查看走路和换装](docs/mini.gif) · [交叉刘海近景](docs/mini-bangs.png) · [全部 144 格表情](docs/mini-faces.webp)
 
 右键桌宠或托盘图标可以换装，切换小、中、大、超大四档尺寸，也可以选择向左走、向右走或关闭自动散步。关闭散步后仍然会眨眼、挥手、抚发辫、伸懒腰、坐下休息和偶尔练习魔法。
 
