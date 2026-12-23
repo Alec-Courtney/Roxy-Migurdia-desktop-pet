@@ -1,16 +1,32 @@
-# 洛琪希桌宠 Mini 3.1
+# 洛琪希桌宠 Mini 4.0
 
-一只会在桌面散步、探头和练习水魔法的洛琪希。右键可以在日常魔法师、旅行斗篷和荷叶边睡裙之间换装。
+把鼠标移到屏幕下沿，趴在任务栏上的洛琪希会抬头打招呼。点一下，她就跳回桌面，把刚才那句话说完。
 
-**[下载洛琪希桌宠 3.1 · Windows x64 便携版 EXE](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v3.1.0/RoxyDesktopPet-3.1-x64.exe)**
+**[下载 4.0 · Windows x64 便携版](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v4.0.0/RoxyDesktopPet-4.0-x64.exe)**　[更新说明](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/tag/v4.0.0) · [校验文件](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v4.0.0/SHA256SUMS.txt) · [历史版本](#历史版本)
 
-[发布说明](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/tag/v3.1.0) · [SHA-256 校验文件](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v3.1.0/SHA256SUMS.txt) · [历史版本](#历史版本)
+支持 Windows 10 / 11 x64。先从托盘退出旧版，再双击 `RoxyDesktopPet-4.0-x64.exe`。50 句日语配音和中文字幕已经内置，离线可用，无需安装模型或另下语音包。便携版没有数字签名。
 
-支持 Windows 10 / 11 x64。下载后双击 `RoxyDesktopPet-3.1-x64.exe` 即可运行，无需安装 Node.js 或另下素材。便携版没有数字签名。如果桌面已有旧版，可以先右键旧桌宠选择「退出」。
-
-![从左到右分别是日常魔法师、旅行斗篷和荷叶边睡裙](docs/mini.png)
+![日常魔法师、旅行斗篷和荷叶边睡裙](docs/mini.png)
 
 [查看走路和换装](docs/mini.gif) · [交叉刘海近景](docs/mini-bangs.png) · [全部 144 格表情](docs/mini-faces.webp)
+
+## 听听洛琪希的声音
+
+右键选择 **和洛琪希说话**，每次听一句，12 句说完再打乱顺序。点帽子、换装、选动作、手动散步和施法都有各自的回应。自动散步、眨眼和休息时，她会保持安静。
+
+| 试试看 | 日语配音 | 中文气泡 |
+| --- | --- | --- |
+| 点帽檐 | 帽子は取らないでくださいね。 | 别摘我的帽子哦。 |
+| 她从左边探头时靠近 | しーっ、内緒ですよ。 | 嘘，这是秘密哦。 |
+| 她趴在下沿时靠近 | ここ、落ち着きますね。 | 待在这里很安心呢。 |
+
+[全部 50 句中日对照](docs/voice.md) · [精选试听](docs/voice-sample.mp3) · [下载语音包，含分句 WAV、合辑和双语字幕](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v4.0.0/RoxyDesktopPet-4.0-Voice.zip)
+
+![贴底语音实拍，洛琪希说「我再在这里待一会儿哦」](docs/mini-voice.png)
+
+- **语音音量** 可选静音、30%、60% 或 100%，默认 60%。重启后保留选择，静音时仍有中文字幕。
+- **贴边字幕** 跟随角色，点击回到桌面后保留到这句话结束。鼠标可以点透气泡。同一边缘 15 秒内只触发一次问候。
+- **暂时隐藏** 会停止语音并收起字幕。单击任务栏通知区域的洛琪希图标，或右键图标选择 **显示桌宠**，即可原位恢复。图标可能收在向上的小箭头里。找不到图标时，再次打开同一个 EXE 也能唤回她。找不到角色位置时，右键托盘图标选 **回到右下角**。
 
 ## 试试贴边
 
@@ -59,7 +75,7 @@ pnpm install --frozen-lockfile
 pnpm test
 pnpm start
 # 退出开发版后再打包
-$outputDir = Join-Path $HOME "Downloads/RoxyDesktopPet-3.1"
+$outputDir = Join-Path $HOME "Downloads/RoxyDesktopPet-4.0"
 pnpm build --publish never "--config.directories.output=$outputDir"
 node qa/package.cjs "$outputDir"
 ```
@@ -81,10 +97,11 @@ node art/mini/detail/contact.cjs
 
 ## 历史版本
 
-3.1 的便携版通过 [GitHub Releases](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases) 分发。早期版本保存在仓库的 Git LFS 中。
+从 3.1 起，便携版通过 [GitHub Releases](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases) 分发。早期版本保存在仓库的 Git LFS 中。
 
 | 版本 | Windows x64 便携版 |
 | --- | --- |
+| 3.1 | [下载 3.1](https://github.com/Alec-Courtney/Roxy-Migurdia-desktop-pet/releases/download/v3.1.0/RoxyDesktopPet-3.1-x64.exe) |
 | 2.0 | [下载 2.0](./release/2.0/RoxyDesktopPet-2.0-x64.exe?raw=1) |
 | 1.0 | [下载 1.0](./release/1.0/RoxyDesktopPet-1.0.0-x64.exe?raw=1) |
 
@@ -115,5 +132,6 @@ ai图片没有办法精准控制每个部位的移动之类的，所以实际的
 ## 许可证
 
 - 程序代码采用 [PolyForm Noncommercial 1.0.0](./LICENSE)，仅允许非商业用途。
+- 日语台词为本项目创作，配音由 Roxy3.0 语音模型在本机合成。发布包不含模型权重、训练材料或参考录音。
 - 本项目自制素材采用 [CC BY-NC-SA 4.0](./ASSETS_LICENSE.md)。
 - 《无职转生》相关角色、名称与设定等知识产权归各自权利人所有。本项目为非官方同人作品。

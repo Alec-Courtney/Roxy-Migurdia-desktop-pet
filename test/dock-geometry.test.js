@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 
 const {
   chooseDockEdge,
+  computeCaptionBounds,
   computeDockLayout,
   computeFreeReturnBounds,
   clampFreeBounds
@@ -25,6 +26,31 @@ test('clampFreeBounds handles negative-coordinate displays and both call forms',
 
   assert.deepEqual(clampFreeBounds(bounds, LEFT_WORK_AREA), expected);
   assert.deepEqual(clampFreeBounds({ bounds, workArea: LEFT_WORK_AREA }), expected);
+});
+
+test('dock captions follow the padded pose then clear the standing pet on exit', () => {
+  const bounds = { x: 850, y: 860, width: 152, height: 189 };
+  const heldShape = { x: 20, y: 94, width: 101, height: 92 };
+  const workArea = PRIMARY_WORK_AREA;
+  const held = computeCaptionBounds({ bounds, heldShape, workArea });
+  assert.equal(held.y + held.height, bounds.y + heldShape.y);
+  assert.equal(held.x + held.width / 2, Math.round(bounds.x + heldShape.x + heldShape.width / 2));
+  const leaving = computeCaptionBounds({ bounds, workArea });
+  assert.equal(leaving.x + leaving.width / 2, bounds.x + bounds.width / 2);
+  assert.ok(leaving.y + leaving.height < held.y);
+});
+
+test('captions stay inside the selected work area at the top corners and on negative displays', () => {
+  for (const workArea of [PRIMARY_WORK_AREA, LEFT_WORK_AREA]) {
+    for (const x of [workArea.x - 20, workArea.x + workArea.width - 103]) {
+      const bounds = { x, y: workArea.y, width: 112, height: 139 };
+      const heldShape = { x: 24, y: 15, width: 64, height: 114 };
+      const caption = computeCaptionBounds({ bounds, heldShape, workArea });
+      assert.equal(caption.y, workArea.y);
+      assert.ok(caption.x >= workArea.x);
+      assert.ok(caption.x + caption.width <= workArea.x + workArea.width);
+    }
+  }
 });
 
 test('chooseDockEdge respects the right and bottom threshold strips', () => {

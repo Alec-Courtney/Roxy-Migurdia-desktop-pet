@@ -334,9 +334,24 @@ function computeFreeReturnBounds({ bounds: boundsInput, workArea: workAreaInput,
   return clampFreeBounds(candidate, workArea);
 }
 
+// A small, separate caption surface can extend beyond the pet's native crop.
+// Anchor to the padded pose while held and clear the full sprite on exit.
+function computeCaptionBounds({ bounds, heldShape, workArea }) {
+  const width = 184;
+  const height = 52;
+  const center = heldShape ? heldShape.x + heldShape.width / 2 : bounds.width / 2;
+  const top = heldShape ? heldShape.y : bounds.height * .12;
+  return clampFreeBounds({
+    x: bounds.x + center - width / 2,
+    y: bounds.y + top - height,
+    width, height
+  }, workArea);
+}
+
 module.exports = {
   DOCK_EDGES,
   chooseDockEdge,
+  computeCaptionBounds,
   computeDockLayout,
   computeFreeReturnBounds,
   clampFreeBounds

@@ -1,7 +1,7 @@
 {
   "name": "roxy-desktop-pet-mini",
-  "version": "3.1.0",
-  "description": "一个安静陪伴在桌面的洛琪希桌宠",
+  "version": "4.0.0",
+  "description": "洛琪希桌宠 Mini，内置日语语音和中文字幕",
   "main": "main.js",
   "author": "Alec-Courtney",
   "license": "SEE LICENSE IN LICENSE",
@@ -41,12 +41,15 @@
       "package.json"
     ],
     "directories": {
-      "output": "release/3.1"
+      "output": "release/4.0"
+    },
+    "portable": {
+      "unpackDirName": true
     },
     "win": {
       "target": "portable",
       "icon": "assets/mini/roxy.ico",
-      "artifactName": "RoxyDesktopPet-3.1-${arch}.${ext}"
+      "artifactName": "RoxyDesktopPet-4.0-${arch}.${ext}"
     }
   }
 }

@@ -24,13 +24,7 @@ const petStates = new Set([
   ...dockEdges.flatMap(edge => ['entering-', 'docked-', 'leaving-'].map(prefix => prefix + edge))
 ]);
 
-const lines = [
-  '我叫洛琪希，请多指教。',
-  '今天练习得怎么样了？',
-  '要试试水魔法吗？',
-  '慢慢来，先休息一会儿。',
-  '我就在这里。'
-];
+const voice = window.createVoicePlayer(window.roxy.initial, say);
 
 function frameTable(id) {
   return Object.fromEntries(outfits[id].frames.map(name=>[name, `../assets/mini/${id}/${name}.webp`]));
@@ -41,6 +35,7 @@ const loadedFrameSources = new Map();
 
 let dragState = null;
 let bubbleTimer;
+let dockCaptionActive = false;
 let waterEffectTimer;
 let stormEffectTimer;
 let lastTap = 0;
@@ -81,11 +76,27 @@ pet.dataset.outfit = outfit;
 setImageSource(frontHandoff, frames.front);
 setFrame('front');
 
-function say(text, duration = 3600) {
+function clearCaption() {
   window.clearTimeout(bubbleTimer);
-  bubble.textContent = text;
-  bubble.classList.add('is-visible');
-  bubbleTimer = window.setTimeout(() => bubble.classList.remove('is-visible'), duration);
+  bubble.classList.remove('is-visible');
+  if (dockCaptionActive) {
+    dockCaptionActive = false;
+    window.roxy.setDockCaption(null);
+  }
+}
+
+function say(text, duration = 3600, dockLineId = null) {
+  clearCaption();
+  if (dockLineId) {
+    // The pet's native crop excludes the space above its head. Keep this
+    // caption alive across a click exit until its line ends or is replaced.
+    dockCaptionActive = true;
+    window.roxy.setDockCaption(dockLineId);
+  } else {
+    bubble.textContent = text;
+    bubble.classList.add('is-visible');
+  }
+  bubbleTimer = window.setTimeout(clearCaption, duration);
 }
 
 function wait(milliseconds) {
@@ -689,13 +700,14 @@ function canAnimate() {
     !menuActive && petState === 'free' && !autoRedockEdge && !pendingTapTimer;
 }
 
-async function performAction(name) {
+async function performAction(name, cue) {
   if (interactionLocked || dragState || petState !== 'free' || !Object.hasOwn(actionSequences, name)) return;
   interruptFreeAction();
   const sequence = frameSequence + 1;
   pet.dataset.action = name;
   try {
-    await playFrames(actionSequences[name], (pose) => {
+    await playFrames(actionSequences[name], (pose, index) => {
+      if (index === 0 && cue) voice.play(cue === 'hat' && outfit === 'night' ? 'rub' : cue);
       pet.classList.toggle('is-practicing', pose === 'raise');
       pet.classList.toggle('is-dozing', pose === 'doze');
       pet.classList.toggle('is-delighted', pose === 'shy' && name === 'coquettish');
@@ -723,6 +735,7 @@ async function walk(direction, automatic) {
       return;
     }
     currentRoute = route;
+    if (!automatic) voice.play('walk');
     nextDirection = -route.direction;
     pet.classList.toggle('faces-right', route.direction > 0);
     setFrame('ready');
@@ -772,6 +785,7 @@ async function wear(id) {
     pet.dataset.outfit = id;
     setImageSource(frontHandoff, frames.front);
     await waitForSpritePaint(frames.front);
+    voice.play('wear-' + id);
     deferIdle();
   } catch (error) {
     console.error('Could not change outfit:', error);
@@ -853,8 +867,8 @@ async function castSpell(name) {
   pet.dataset.action = name;
   try {
     await applyActionMode(name);
-    say(name === 'water' ? '水弹！' : '豪雷积雨云！', 1350);
-    await playFrames(actionSequences[name], (frame) => {
+    await playFrames(actionSequences[name], (frame, index) => {
+      if (index === 0) voice.play(name);
       if (name === 'water' && frame === 'raise') startWaterEffect();
       if (name === 'storm' && frame === 'cast') startStormEffect();
     });
@@ -932,6 +946,7 @@ function greetOnEdge(edge) {
   // Give a visitor priority even during the long folded-arms nap. The new
   // gesture takes over the same decoded cover, including during a blink.
   if (activeDockWaveLease) cancelDockMotion();
+  voice.play('dock-' + edge);
   return playDockGesture(edge, 'wave');
 }
 
@@ -1432,7 +1447,7 @@ function queueTapAction(action) {
     pendingTapTimer = 0;
     if (lastTap !== now || petState !== 'free') return;
     lastTap = 0;
-    void performAction(action);
+    void performAction(action, action);
   }, 325);
 }
 
@@ -1844,10 +1859,9 @@ async function runCommand(action) {
   } else if (action === 'water' || action === 'storm') {
     await castSpell(action);
   } else if (action === 'speak') {
-    say(lines[Math.floor(Math.random() * lines.length)]);
-    await performAction('wave');
+    await performAction('wave', 'speak');
   } else {
-    await performAction(action);
+    await performAction(action, action);
   }
 }
 window.roxy.onSpeak(() => { void runCommand('speak'); });
@@ -1860,6 +1874,11 @@ window.roxy.onWander((enabled) => {
   prepareCommand();
 });
 window.roxy.onOutfit((id) => { void wear(id); });
+window.roxy.onVolume(voice.setVolume);
+window.roxy.onVisibility((visible) => {
+  voice.setVisible(visible);
+  if (!visible) clearCaption();
+});
 window.roxy.onInteraction(prepareCommand);
 window.roxy.onDockReset(resetDock);
 window.roxy.onMenu((open) => {

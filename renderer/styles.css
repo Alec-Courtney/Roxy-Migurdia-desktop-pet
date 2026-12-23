@@ -266,6 +266,31 @@ body.is-lifted .ground-glow {
   transform: translate(-50%, 0) scale(1);
 }
 
+.dock-caption .bubble {
+  top: 6px;
+  max-width: calc(100% - 16px);
+  border-radius: 13px;
+  box-shadow: 0 3px 7px rgb(27 37 61 / 18%);
+  /* The edge is set before the first paint. Don't slide in from the
+     ordinary bubble's centered transform outside the child window. */
+  transition: none;
+}
+
+.dock-caption .bubble::after {
+  left: calc(50% - 5px);
+}
+
+.dock-caption[data-edge="left"] .bubble {
+  left: 8px;
+  transform: none;
+}
+
+.dock-caption[data-edge="right"] .bubble {
+  left: auto;
+  right: 8px;
+  transform: none;
+}
+
 .water-effect,
 .storm-effect {
   position: absolute;

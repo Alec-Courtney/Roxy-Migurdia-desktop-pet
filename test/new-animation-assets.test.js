@@ -83,5 +83,6 @@ test('portable build keeps prior artwork in the project and packages only Mini a
     'preload.js', 'renderer/**/*', 'walk.js'
   ]);
   assert.equal(build.win.icon, 'assets/mini/roxy.ico');
-  assert.equal(build.directories.output, 'release/3.1');
+  assert.equal(build.directories.output, 'release/4.0');
+  assert.equal(build.portable.unpackDirName, true);
 });

@@ -4,13 +4,16 @@ const path = require('node:path');
 const {
   DOCK_EDGES,
   chooseDockEdge,
+  computeCaptionBounds,
   computeDockLayout,
   computeFreeReturnBounds,
   clampFreeBounds
 } = require('./dock-geometry');
 const outfits = require('./assets/mini/catalog.json');
+const voiceLines = require('./assets/mini/voice/lines.json');
 const { makeRoute, walkBounds } = require('./walk');
 const outfitNames = { day: '日常 · 魔法师', cape: '旅行 · 驼色斗篷', night: '晚安 · 吊带睡裙' };
+const voiceLevels = new Map([[0, '静音'], [30, '轻声 · 30%'], [60, '正常 · 60%'], [100, '响亮 · 100%']]);
 
 const WINDOW_SIZES = {
   small: { width: 112, height: 139 },
@@ -59,6 +62,7 @@ function dockEdgeThreshold(normalWidth) {
 }
 
 let petWindow;
+let dockCaption;
 let tray;
 let quitting = false;
 let dragOffset = null;
@@ -75,6 +79,7 @@ let routeId = 0;
 let settings = {
   outfit: 'day',
   wander: true,
+  voiceVolume: 60,
   size: 'medium',
   alwaysOnTop: true,
   edgeInteractionDisabled: false,
@@ -94,6 +99,7 @@ function loadSettings() {
   // "false" from unexpectedly turning the feature off.
   settings.edgeInteractionDisabled = settings.edgeInteractionDisabled === true;
   settings.wander = settings.wander !== false;
+  if (!voiceLevels.has(settings.voiceVolume)) settings.voiceVolume = 60;
   if (!Object.hasOwn(outfits, settings.outfit)) settings.outfit = 'day';
   if (!Object.hasOwn(WINDOW_SIZES, settings.size)) settings.size = 'medium';
 }
@@ -338,6 +344,7 @@ function startDockExitAnimation(edge, requestedDuration) {
   dockState.phase = 'leaving';
   const started = startDockWindowAnimation(edge, 'leaving-dock', targetBounds, requestedDuration);
   if (!started) dockState.phase = 'docked';
+  else positionDockCaption();
   return started;
 }
 
@@ -457,8 +464,60 @@ function recomputeDockBounds() {
   } else if (phase === 'leaving') {
     placeNormalCanvas({ ...freeBounds, ...configuredSize }, { allowResize: true });
   }
+  positionDockCaption();
   settings.position = { x: freeBounds.x, y: freeBounds.y };
   saveSettings();
+}
+
+function captionBounds() {
+  const [x, y] = petWindow.getPosition();
+  const bounds = { x, y, ...WINDOW_SIZES[settings.size] };
+  const heldShape = dockState?.phase === 'docked' ? dockState.layout.dockedShape : null;
+  return computeCaptionBounds({ bounds, heldShape, workArea: displayForBounds(bounds).workArea });
+}
+
+function positionDockCaption() {
+  if (dockCaption) dockCaption.setBounds(captionBounds(), false);
+}
+
+function closeDockCaption() {
+  const win = dockCaption;
+  dockCaption = null;
+  if (win && !win.isDestroyed()) win.destroy();
+}
+
+function showDockCaption(line) {
+  closeDockCaption();
+  // Only this short-lived, non-interactive child ignores input. The parent's
+  // shape and position remain owned entirely by the dock animation.
+  const win = new BrowserWindow({
+    ...captionBounds(),
+    parent: petWindow,
+    show: false, focusable: false, skipTaskbar: true,
+    frame: false, resizable: false, thickFrame: false, transparent: true,
+    hasShadow: false, roundedCorners: false, backgroundMaterial: 'none',
+    maximizable: false, minimizable: false, fullscreenable: false, backgroundColor: '#00000000',
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  dockCaption = win;
+  win.setAlwaysOnTop(settings.alwaysOnTop, 'screen-saver');
+  win.once('closed', () => {
+    if (dockCaption === win) dockCaption = null;
+  });
+  win.once('ready-to-show', () => {
+    if (dockCaption !== win || !petIsShown()) return;
+    // On Windows, enabling click-through before the owned window is shown
+    // leaves a rectangular system shadow around its transparent margins.
+    win.showInactive();
+    win.setIgnoreMouseEvents(true);
+  });
+  win.loadFile(path.join(__dirname, 'renderer', 'dock-caption.html'), {
+    query: { text: line.zh, edge: dockState.edge }
+  }).catch(error => {
+    if (dockCaption !== win) return;
+    closeDockCaption();
+    console.warn('Could not display dock caption:', error);
+  });
 }
 
 function createPetWindow() {
@@ -473,7 +532,7 @@ function createPetWindow() {
   petWindow = new BrowserWindow({
     ...size,
     ...position,
-    title: '洛琪希桌宠 · 3.1',
+    title: '洛琪希桌宠 · 4.0',
     icon: path.join(__dirname, 'assets', 'mini', 'roxy.ico'),
     frame: false,
     resizable: false,
@@ -500,6 +559,9 @@ function createPetWindow() {
 
   petWindow.setAlwaysOnTop(settings.alwaysOnTop, 'screen-saver');
   petWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
+  petWindow.on('move', positionDockCaption);
+  petWindow.webContents.on('did-start-loading', closeDockCaption);
+  petWindow.webContents.on('render-process-gone', closeDockCaption);
   petWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   petWindow.webContents.on('did-finish-load', () => {
     // A manual renderer reload starts from its free-state state machine. Keep
@@ -520,7 +582,18 @@ function createPetWindow() {
       petWindow.moveTop();
     }
   });
-  petWindow.on('hide', stopWalk);
+  // With backgroundThrottling disabled, document.hidden can stay false while
+  // the native window is hidden. Stop playback on the native event.
+  petWindow.on('hide', () => {
+    closeDockCaption();
+    stopWalk();
+    petWindow.webContents.send('pet:visibility', false);
+    tray?.setToolTip('洛琪希已隐藏 · 单击显示桌宠');
+  });
+  petWindow.on('show', () => {
+    petWindow.webContents.send('pet:visibility', true);
+    tray?.setToolTip('洛琪希桌宠 · 4.0');
+  });
   petWindow.on('close', (event) => {
     if (!quitting) {
       event.preventDefault();
@@ -551,6 +624,7 @@ function setPetSize(name) {
   );
   petWindow.setBounds({ ...target, ...size }, true);
   settings.size = name;
+  positionDockCaption();
   settings.position = target;
   saveSettings();
 }
@@ -639,13 +713,20 @@ function moveToCorner() {
   saveSettings();
 }
 
+function petIsShown() {
+  return petWindow && !petWindow.isDestroyed() && petWindow.isVisible() && !petWindow.isMinimized();
+}
+
+function showPet() {
+  if (!petWindow || petWindow.isDestroyed()) return;
+  if (petWindow.isMinimized()) petWindow.restore();
+  if (!petWindow.isVisible()) petWindow.showInactive();
+  petWindow.moveTop();
+}
+
 function toggleWindow() {
-  if (!petWindow) return;
-  if (petWindow.isVisible()) {
-    petWindow.hide();
-  } else {
-    petWindow.showInactive();
-  }
+  if (petIsShown()) petWindow.hide();
+  else showPet();
 }
 
 function notifyPetInteraction() {
@@ -666,8 +747,8 @@ function setEdgeInteractionDisabled(disabled) {
 }
 
 function sendToPet(channel, ...args) {
-  if (!petWindow) return;
-  if (!petWindow.isVisible()) petWindow.showInactive();
+  if (!petWindow || petWindow.isDestroyed()) return;
+  if (!petIsShown()) showPet();
   petWindow.webContents.send(channel, ...args);
 }
 
@@ -678,7 +759,9 @@ function createContextMenu() {
     args: app.isPackaged ? [] : [app.getAppPath()]
   };
   const startup = app.getLoginItemSettings(login).openAtLogin;
+  const shown = petIsShown();
   const menu = Menu.buildFromTemplate([
+    ...(!shown ? [{ label: '显示桌宠', click: showPet }, { type: 'separator' }] : []),
     {
       label: '换装',
       submenu: Object.keys(outfits).map((id) => ({
@@ -711,6 +794,19 @@ function createContextMenu() {
     { label: '向右走', click: () => sendToPet('pet:action', 'right') },
     { type: 'separator' },
     { label: '和洛琪希说话', click: () => sendToPet('pet:speak') },
+    {
+      label: '语音音量',
+      submenu: Array.from(voiceLevels, ([volume, label]) => ({
+        label,
+        type: 'radio',
+        checked: settings.voiceVolume === volume,
+        click: () => {
+          settings.voiceVolume = volume;
+          petWindow.webContents.send('pet:volume', volume);
+          saveSettings();
+        }
+      }))
+    },
     { label: '施展水弹', click: () => sendToPet('pet:cast') },
     { label: '施展豪雷积雨云', click: () => sendToPet('pet:storm') },
     {
@@ -745,6 +841,7 @@ function createContextMenu() {
       click: ({ checked }) => {
         settings.alwaysOnTop = checked;
         petWindow.setAlwaysOnTop(checked, 'screen-saver');
+        dockCaption?.setAlwaysOnTop(checked, 'screen-saver');
         saveSettings();
       }
     },
@@ -762,9 +859,9 @@ function createContextMenu() {
         app.setLoginItemSettings({ ...login, openAtLogin: checked });
       }
     },
-    { label: '回到右下角', click: moveToCorner },
+    { label: '回到右下角', click: () => { moveToCorner(); showPet(); } },
     { type: 'separator' },
-    { label: '暂时隐藏', click: () => petWindow.hide() },
+    ...(shown ? [{ label: '暂时隐藏', click: () => petWindow.hide() }] : []),
     {
       label: '退出',
       click: () => {
@@ -784,11 +881,12 @@ function createContextMenu() {
 function createTray() {
   const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'mini', 'roxy.ico'));
   tray = new Tray(icon.resize({ width: 24, height: 24 }));
-  tray.setToolTip('洛琪希桌宠 · 3.1');
+  tray.setToolTip('洛琪希桌宠 · 4.0');
   tray.on('click', () => {
     notifyPetInteraction();
     toggleWindow();
   });
+  tray.on('double-click', showPet);
   tray.on('right-click', () => {
     notifyPetInteraction();
     tray.popUpContextMenu(createContextMenu());
@@ -805,8 +903,18 @@ function canWalk() {
 }
 
 function registerIpc() {
+  ipcMain.on('pet:dock-caption', (event, lineId) => {
+    if (event.sender !== petWindow?.webContents) return;
+    if (lineId === null) return closeDockCaption();
+    if (!petIsShown() || dockState?.phase !== 'docked') return;
+    const line = voiceLines['dock-' + dockState.edge].find(item => item.id === lineId);
+    if (line) showDockCaption(line);
+  });
   ipcMain.on('pet:initial', (event) => {
-    event.returnValue = { dockEdges: DOCK_EDGES, outfits, outfit: settings.outfit, wander: settings.wander };
+    event.returnValue = {
+      dockEdges: DOCK_EDGES, outfits, outfit: settings.outfit, wander: settings.wander,
+      voiceLines, voiceVolume: settings.voiceVolume, visible: petIsShown()
+    };
   });
   ipcMain.handle('pet:wear', (_event, outfit) => {
     if (!Object.hasOwn(outfits, outfit) || dockState || dragOffset || actionMode !== 'normal') return false;
@@ -883,6 +991,7 @@ function registerIpc() {
     dragPreviousPoint = { ...cursor };
     dragLastPoint = { ...cursor };
     placeNormalCanvas({ ...next, ...configuredSize });
+    positionDockCaption();
     return {
       mode: 'normal',
       normalWidth: configuredSize.width,
@@ -1028,9 +1137,7 @@ function registerIpc() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (petWindow) petWindow.showInactive();
-  });
+  app.on('second-instance', showPet);
 
   app.whenReady().then(() => {
     loadSettings();
